@@ -160,15 +160,21 @@ def _fit_target(records, X, target, mismatch_field, expected_field, ridge):
 
 
 def compute_mismatch(records: list[dict], ridge: float = RIDGE) -> dict:
-    """Fit all dimension models, write mismatch/expected onto records, return per-target info."""
-    n = len(records)
+    """Fit all dimension models, write mismatch/expected onto records, return per-target info.
+
+    Only counties with real demographics are fit/predicted (others lack exogenous features and
+    would be pure imputation); excluded counties get null mismatch/expected.
+    """
+    fit = [r for r in records if r.get("demographics_real", True)]
+    for r in records:  # default: null; fit rows are overwritten below
+        for _t, mf, ef in TARGETS:
+            r[ef] = None
+            r[mf] = None
+        r["mismatch_label"] = None
+    n = len(fit)
     if n < len(FEATURES) + 5:
-        for r in records:
-            for _t, mf, ef in TARGETS:
-                r[ef] = r.get(_t)
-                r[mf] = 0.0
-            r["mismatch_label"] = "in_line_with_peers"
         return {"note": "insufficient rows to fit", "n": n}
+    records = fit  # the rest of the routine fits + writes only the real-demographics subset
 
     X = _design(records)
     info: dict = {"n": n, "n_features": len(FEATURES), "ridge": ridge, "features": FEATURES, "targets": {}}

@@ -170,15 +170,16 @@ def add_features(records: list[dict], counties_geojson: dict, elections: dict | 
         cross = [by_fips[n] for n in neighbors if n[:2] != fips[:2] and n in by_fips
                  and isinstance(by_fips[n].get("law_texture_score"), (int, float))]
         rec["is_border_county"] = any(n[:2] != fips[:2] for n in neighbors)
+        # Select the stored top-6 first, then compute gaps over THAT subset so the gap and the
+        # demographics/state-effect decomposition (also over cross_state_neighbors) stay consistent.
+        top = sorted(cross, key=lambda c: -abs((rec.get("law_texture_score") or 0) - (c["law_texture_score"] or 0)))[:6]
         for score_key, gap_key in DIMS:
-            vals = [c[score_key] for c in cross if isinstance(c.get(score_key), (int, float))]
+            vals = [c[score_key] for c in top if isinstance(c.get(score_key), (int, float))]
             rec[gap_key] = (round(rec[score_key] - statistics.fmean(vals), 1)
                             if vals and isinstance(rec.get(score_key), (int, float)) else None)
-        rec["cross_state_neighbors"] = sorted(
-            ({"county_fips": c["county_fips"], "county_name": c["county_name"], "state": c["state"],
-              "law_texture_score": c["law_texture_score"],
-              "housing_texture_score": c.get("housing_texture_score"),
-              "enforcement_texture_score": c.get("enforcement_texture_score"),
-              "morality_texture_score": c.get("morality_texture_score")} for c in cross),
-            key=lambda c: -abs((rec.get("law_texture_score") or 0) - (c["law_texture_score"] or 0)),
-        )[:6] if cross else []
+        rec["cross_state_neighbors"] = [
+            {"county_fips": c["county_fips"], "county_name": c["county_name"], "state": c["state"],
+             "law_texture_score": c["law_texture_score"],
+             "housing_texture_score": c.get("housing_texture_score"),
+             "enforcement_texture_score": c.get("enforcement_texture_score"),
+             "morality_texture_score": c.get("morality_texture_score")} for c in top]

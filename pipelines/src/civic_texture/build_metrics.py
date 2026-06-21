@@ -163,65 +163,70 @@ def build_county_metrics(agg: dict, fips_meta: dict, seed: int, counties_geojson
         print(f"      ! elections fetch failed ({e}); falling back to mock elections")
         elections = None
 
+    # Per-county provenance: if the GLOBAL fetch worked, a county whose FIPS is simply absent
+    # upstream (e.g. deprecated CT counties, AK boroughs not keyed by FIPS) gets NULL fields — we
+    # never fabricate-and-mislabel. Mock is used only as a whole-build fallback when the fetch failed.
+    acs_ok, elect_ok = bool(acs), bool(elections)
     law_pct = pct_rank({f: base[f]["law_count"] for f in fipses})
     real_demo_n = real_elect_n = 0
     for fips in fipses:
-        demo = real_demographics(fips, acs.get(fips)) if acs else None
-        if demo is None:
-            demo = generate_mock_demographics(fips, seed, urban_hint=law_pct[fips])
-        else:
-            real_demo_n += 1
-        elect = real_elections(fips, elections) if elections else None
-        if elect is None:
-            elect = generate_mock_elections(fips, demo, seed)
-        else:
-            real_elect_n += 1
+        real_demo = real_demographics(fips, acs.get(fips)) if acs_ok else None
+        demo = real_demo if real_demo is not None else (
+            generate_mock_demographics(fips, seed, urban_hint=law_pct[fips]) if not acs_ok else None)
+        real_elect = real_elections(fips, elections) if elect_ok else None
+        elect = real_elect if real_elect is not None else (
+            generate_mock_elections(fips, demo or {}, seed) if not elect_ok else None)
 
         rec = base[fips]
-        rec.update(elect)
+        rec["demographics_real"] = real_demo is not None or not acs_ok
+        rec["elections_real"] = real_elect is not None or not elect_ok
+        real_demo_n += 1 if real_demo is not None else 0
+        real_elect_n += 1 if real_elect is not None else 0
 
-        # Power / representation: real VAP + CVAP (ACS B05003); turnout = real 2024 votes / VAP.
-        pop = demo["population"]
-        under18 = demo.get("under_18_share") or 0.23
-        vap = int(demo.get("_vap") or pop * (1 - under18))
-        cvap = int(demo.get("_cvap") or vap)
-        noncit_vap = 1 - (cvap / vap) if vap else 0.0
-        votes24 = (elections or {}).get(fips, {}).get("total_votes_2024") if elections else None
-        turnout = round(min(0.98, votes24 / vap), 3) if (votes24 and vap) else None
-        renter = demo.get("renter_share") or 0.0
-        rec.update({
-            "total_population": pop,
-            "voting_age_population": vap,
-            "citizen_voting_age_population": cvap,
-            "cvap_share": round(cvap / pop, 4) if pop else None,
-            "turnout_rate": turnout,
-            "governed_vs_voting_gap": round(1 - cvap / pop, 4) if pop else None,
-            "renter_representation_gap": round(renter * (1 - (turnout if turnout is not None else 0.5)), 4),
-            "minority_cvap_gap": round((1 - (demo.get("white_share") or 0.0)) * noncit_vap, 4),
-        })
-        for k, v in demo.items():
-            if not k.startswith("_"):
-                rec[k] = v
+        if elect:
+            rec.update(elect)
+        if demo:
+            # Power / representation: real VAP + CVAP (ACS B05003); turnout = real 2024 votes / VAP.
+            pop = demo["population"]
+            vap = int(demo.get("_vap") or pop * (1 - (demo.get("under_18_share") or 0.23)))
+            cvap = int(demo.get("_cvap") or vap)
+            noncit_vap = 1 - (cvap / vap) if vap else 0.0
+            votes24 = (elections or {}).get(fips, {}).get("total_votes_2024") if elect_ok else None
+            turnout = round(min(0.98, votes24 / vap), 3) if (votes24 and vap) else None
+            renter = demo.get("renter_share") or 0.0
+            rec.update({
+                "total_population": pop,
+                "voting_age_population": vap,
+                "citizen_voting_age_population": cvap,
+                "cvap_share": round(cvap / pop, 4) if pop else None,
+                "turnout_rate": turnout,
+                "governed_vs_voting_gap": round(1 - cvap / pop, 4) if pop else None,
+                "renter_representation_gap": round(renter * (1 - (turnout if turnout is not None else 0.5)), 4),
+                "minority_cvap_gap": round((1 - (demo.get("white_share") or 0.0)) * noncit_vap, 4),
+            })
+            for k, v in demo.items():
+                if not k.startswith("_"):
+                    rec[k] = v
+        # else: demographic / power fields are left absent (null) — not fabricated.
 
-    # mock flag is True only when we fell back to synthetic data (real used < half the counties).
     n = len(fipses) or 1
-    mock_flags = {
-        "demographics": not (bool(acs) and real_demo_n > 0.5 * n),
-        "elections": not (bool(elections) and real_elect_n > 0.5 * n),
-    }
-    mock_flags["power"] = mock_flags["demographics"]  # representation derives from ACS
-    print(f"      demographics real for {real_demo_n}/{n}, elections real for {real_elect_n}/{n} "
-          f"(mock flags: {mock_flags})")
+    mock_flags = {"demographics": not acs_ok, "elections": not elect_ok}  # whole-build fallback only
+    mock_flags["power"] = mock_flags["demographics"]
+    print(f"      real demographics {real_demo_n}/{n}, real elections {real_elect_n}/{n} "
+          f"({n - real_demo_n} counties null-not-fabricated; mock flags {mock_flags})")
 
     # --- Rule Without Voice (needs texture + demographic percentiles) ---
     rwv_pcts = {
-        "governed_vs_voting_gap_pct": pct_rank({f: base[f]["governed_vs_voting_gap"] for f in fipses}),
-        "renter_share_pct": pct_rank({f: base[f]["renter_share"] for f in fipses}),
-        "minority_cvap_gap_pct": pct_rank({f: base[f]["minority_cvap_gap"] for f in fipses}),
+        "governed_vs_voting_gap_pct": pct_rank({f: base[f].get("governed_vs_voting_gap") for f in fipses}),
+        "renter_share_pct": pct_rank({f: base[f].get("renter_share") for f in fipses}),
+        "minority_cvap_gap_pct": pct_rank({f: base[f].get("minority_cvap_gap") for f in fipses}),
         "enforcement_texture_pct": pct_rank({f: base[f]["enforcement_texture_score"] for f in fipses}),
         "housing_texture_pct": pct_rank({f: base[f]["housing_texture_score"] for f in fipses}),
     }
     for fips in fipses:
+        if not base[fips].get("demographics_real"):
+            base[fips]["rule_without_voice_score"] = None  # representation needs real ACS
+            continue
         total = sum(w * (rwv_pcts[c][fips] if rwv_pcts[c][fips] is not None else 0.5)
                     for c, w in RULE_WITHOUT_VOICE_WEIGHTS.items())
         base[fips]["rule_without_voice_score"] = round(total * 100, 1)

@@ -114,7 +114,11 @@ export default function CaveatsModal({ data }: { data: AppData }) {
           </ul>
           <p style={{ margin: "8px 0 0", fontSize: 12, color: C.inkSoft }}>
             Civic Texture is an independent exploration; it is not affiliated with or endorsed by the dataset
-            authors. All datasets belong to their respective creators.
+            authors. All datasets belong to their respective creators. Source code:{" "}
+            <a href="https://github.com/vu1n/civic-texture" target="_blank" rel="noopener noreferrer" style={linkStyle}>
+              github.com/vu1n/civic-texture
+            </a>
+            .
           </p>
           <p style={{ margin: "10px 0 0" }}>
             Themes are keyword/regex weak labels; texture scores are percentile composites; the{" "}

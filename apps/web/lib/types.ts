@@ -82,7 +82,7 @@ export interface CountyMetric {
   political_shift_label: string;
   dem_margin_2024: number;
   dem_margin_change_2012_2024: number;
-  dem_margin_slope_2000_2024: number;
+  dem_margin_slope_2008_2024: number;
   renter_share: number;
   homeowner_share: number;
   college_attainment_rate: number;
@@ -105,6 +105,9 @@ export interface CountyMetric {
   asian_share: number;
   under_18_share: number;
   over_65_share: number;
+  // provenance
+  demographics_real?: boolean;
+  elections_real?: boolean;
   // border discontinuity
   is_border_county?: boolean;
   border_texture_gap?: number | null;

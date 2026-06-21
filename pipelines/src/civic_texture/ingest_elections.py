@@ -16,8 +16,10 @@ from . import config
 
 YEARS = [2008, 2012, 2016, 2020, 2024]
 _BASE = "https://raw.githubusercontent.com/tonmcg/US_County_Level_Election_Results_08-24/master"
-_SINGLE = {2016: f"{_BASE}/2016_US_County_Level_Presidential_Results.csv",
-           2020: f"{_BASE}/2020_US_County_Level_Presidential_Results.csv",
+# 2020/2024 single files share the (county_fips, votes_dem, votes_gop, total_votes) schema.
+# The 2016 single file uses a different schema (combined_fips), so 2016 is taken from the
+# combined 08-16 file instead — which carries dem_2008/2012/2016 reliably.
+_SINGLE = {2020: f"{_BASE}/2020_US_County_Level_Presidential_Results.csv",
            2024: f"{_BASE}/2024_US_County_Level_Presidential_Results.csv"}
 _COMBINED = f"{_BASE}/US_County_Level_Presidential_Results_08-16.csv"  # 2008, 2012, 2016
 
@@ -53,14 +55,14 @@ def fetch_elections() -> dict[str, dict]:
                 if year == 2024:
                     rec["total_votes_2024"] = int(tot)
                     rec["third_party_share_2024"] = round((tot - dem - gop) / tot, 4) if tot else None
-        # Combined 2008/2012 (2016 already covered above).
+        # Combined file supplies 2008/2012/2016 (2016 single file has an incompatible schema).
         text = _get(client, _COMBINED, "elections_08_16.csv")
         for row in csv.DictReader(io.StringIO(text)):
             fips = str(row.get("fips_code", "")).strip().zfill(5)
             if not fips.isdigit():
                 continue
             rec = out.setdefault(fips, {})
-            for year in (2008, 2012):
+            for year in (2008, 2012, 2016):
                 try:
                     dem, gop, tot = (float(row[f"dem_{year}"]), float(row[f"gop_{year}"]), float(row[f"total_{year}"]))
                 except (KeyError, ValueError):
@@ -102,7 +104,7 @@ def real_elections(fips: str, data: dict | None) -> dict | None:
         **margins,
         "dem_margin_change_2012_2024": change_12_24,
         "dem_margin_change_2016_2024": change_16_24,
-        "dem_margin_slope_2000_2024": slope,
+        "dem_margin_slope_2008_2024": slope,
         "political_shift_label": shift_label(m24, change_12_24),
     }
 
@@ -125,6 +127,6 @@ def generate_mock_elections(fips: str, demo: dict, seed: int = config.SampleConf
         **margins,
         "dem_margin_change_2012_2024": change_12_24,
         "dem_margin_change_2016_2024": round(m24 - margins["dem_margin_2016"], 1),
-        "dem_margin_slope_2000_2024": round((m24 - margins["dem_margin_2008"]) / 16 * 4, 2),
+        "dem_margin_slope_2008_2024": round((m24 - margins["dem_margin_2008"]) / 16 * 4, 2),
         "political_shift_label": shift_label(m24, change_12_24),
     }

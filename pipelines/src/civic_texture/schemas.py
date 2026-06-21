@@ -173,11 +173,11 @@ METRICS: list[dict] = [
     {"key": "morality_vice_share", "label": "Morality/Vice Share", "kind": "share", "group": "Themes",
      "desc": "Share of substantive chunks flagged morality/vice."},
     {"key": "political_shift_label", "label": "Political Shift", "kind": "categorical", "group": "Politics",
-     "desc": "Mock 2000–2024 presidential-margin trend label."},
+     "desc": "County presidential-margin trend label, 2008–2024."},
     {"key": "dem_margin_2024", "label": "Dem Margin 2024", "kind": "margin", "group": "Politics",
      "desc": "Democratic minus Republican county vote margin, 2024 (percentage points)."},
     {"key": "rule_without_voice_score", "label": "Rule Without Voice", "kind": "score", "group": "Power",
-     "desc": "Governed-vs-voting gap, renter share, minority CVAP gap, and burden texture (mock inputs)."},
+     "desc": "Governed-vs-voting gap, renter share, minority CVAP gap, and burden texture (ACS-derived)."},
     {"key": "mismatch_score", "label": "Mismatch Score", "kind": "margin", "group": "Power",
      "desc": "Actual minus model-predicted law texture (OLS on ACS demographics + 2024 vote)."},
 ]

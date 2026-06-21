@@ -46,12 +46,24 @@ Demographics are **real ACS 5-year estimates** (via the keyless CensusReporter A
 **real county presidential returns 2008–2024** (tonmcg). Voting-age and citizen-voting-age population
 come from ACS table **B05003** (sex × age × citizenship); turnout is real 2024 votes ÷ VAP.
 
-Two honest limits: (1) **CVAP** here is the ACS-derived proxy, not the Census Bureau's special CVAP
-tabulation, so representation metrics are estimates; (2) **mismatch** is a fitted-model residual
-(ridge OLS of law texture on real demographics + 2024 vote, R² ≈ 0.19) — interpretable, but a
-residual, not a causal claim. The `metadata.json`
-`mock` flags report whether a given build fell back to synthetic data (it does only if the ACS/election
-fetch fails); when real, the flags are `false` and the UI copy updates accordingly.
+Honest limits:
+
+1. **CVAP** is the ACS-derived proxy (B05003), not the Census Bureau's special CVAP tabulation, so
+   representation metrics are estimates.
+2. **Mismatch** is a per-dimension ridge-OLS residual, cross-validated. Out-of-fold R² is modest and
+   varies by dimension (housing ≈ 0.16, morality ≈ 0.13, law-composite ≈ 0.09; cross-state transfer
+   ≈ 0). It is an interpretable residual, **not** a causal claim.
+3. **A few counties have no real data and are left null, not fabricated.** Connecticut (moved to
+   planning-region geographies in 2022, so absent from county-level ACS) and some Alaska boroughs /
+   deprecated FIPS (e.g. Valdez-Cordova; Alaska reports 2024 results by state-house district, not
+   borough) are missing upstream. Those counties carry **null** demographics/elections and a
+   per-county `demographics_real` / `elections_real` flag, and are excluded from the mismatch model —
+   the build never fills them with synthetic values. The build-wide `metadata.json` `mock` flags are
+   true only if the *entire* ACS/election fetch fails.
+4. **City→county attribution is imperfect for multi-county cities.** LOCUS city-jurisdiction rows are
+   mapped via the kelvins crosswalk; where a city name maps to more than one county in a state, the
+   first match is used (e.g. Houston → Fort Bend rather than Harris). This affects which county a
+   city's *law text* aggregates into (not the FIPS-keyed demographics/elections).
 
 ## Language & framing rules
 

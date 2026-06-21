@@ -62,6 +62,10 @@ export default function CountyPanel({ data }: { data: AppData }) {
 
   const mockDemo = data.meta.mock?.demographics;
   const mockElect = data.meta.mock?.elections;
+  // Some counties (CT planning-region geographies, certain AK boroughs) have no upstream
+  // demographics/elections — left null, not fabricated. Render honest "no data" for them.
+  const hasDemo = rec.demographics_real !== false && typeof rec.population === "number";
+  const hasElect = rec.elections_real !== false && typeof rec.dem_margin_2024 === "number";
   const lawModel = data.meta.mismatch_model?.targets?.law_texture_score;
   const mm = rec.mismatch_score;
   const mmColor = colorForValue(data.metrics, "mismatch_score", mm);
@@ -90,26 +94,34 @@ export default function CountyPanel({ data }: { data: AppData }) {
         </div>
 
         {/* mismatch hero */}
-        <div style={{ marginTop: 16, background: mmBg, borderRadius: 12, padding: "16px 18px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <div style={{ fontFamily: FONT.display, fontSize: 44, lineHeight: 1, fontWeight: 700, color: mmColor }}>
-              {formatMetric("mismatch_score", mm)}
-            </div>
-            <div>
-              <div style={{ fontFamily: FONT.display, fontSize: 11, fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase", color: mmColor }}>
-                Mismatch Score
+        {typeof mm === "number" ? (
+          <div style={{ marginTop: 16, background: mmBg, borderRadius: 12, padding: "16px 18px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{ fontFamily: FONT.display, fontSize: 44, lineHeight: 1, fontWeight: 700, color: mmColor }}>
+                {formatMetric("mismatch_score", mm)}
               </div>
-              <div style={{ fontFamily: FONT.sans, fontSize: 12, color: C.inkSoft, marginTop: 2, maxWidth: 230 }}>{mmDesc}</div>
+              <div>
+                <div style={{ fontFamily: FONT.display, fontSize: 11, fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase", color: mmColor }}>
+                  Mismatch Score
+                </div>
+                <div style={{ fontFamily: FONT.sans, fontSize: 12, color: C.inkSoft, marginTop: 2, maxWidth: 230 }}>{mmDesc}</div>
+              </div>
+            </div>
+            <div style={{ fontFamily: FONT.sans, fontSize: 11, color: C.muted, marginTop: 10 }}>
+              Actual {Math.round(rec.law_texture_score)} vs model-predicted{" "}
+              {typeof rec.expected_law_texture_score === "number" ? Math.round(rec.expected_law_texture_score) : "—"} law texture.
+              {lawModel?.r2_cv5 != null && (
+                <> Ridge OLS, {data.meta.mismatch_model?.n_features} features, {data.meta.mismatch_model?.targets && Object.keys(data.meta.mismatch_model.targets).length}-dimension; CV&nbsp;R²&nbsp;{lawModel.r2_cv5}.</>
+              )}
             </div>
           </div>
-          <div style={{ fontFamily: FONT.sans, fontSize: 11, color: C.muted, marginTop: 10 }}>
-            Actual {Math.round(rec.law_texture_score)} vs model-predicted{" "}
-            {typeof rec.expected_law_texture_score === "number" ? Math.round(rec.expected_law_texture_score) : "—"} law texture.
-            {lawModel?.r2_cv5 != null && (
-              <> Ridge OLS, {data.meta.mismatch_model?.n_features} features, {data.meta.mismatch_model?.targets && Object.keys(data.meta.mismatch_model.targets).length}-dimension; CV&nbsp;R²&nbsp;{lawModel.r2_cv5}.</>
-            )}
+        ) : (
+          <div style={{ marginTop: 16, background: "#f1f2f7", borderRadius: 12, padding: "14px 16px", fontFamily: FONT.sans, fontSize: 12, color: C.inkSoft }}>
+            <strong style={{ color: C.navy }}>Mismatch not modeled.</strong> No county-level ACS demographics
+            upstream for this geography (e.g. Connecticut planning regions, some Alaska boroughs), so it's
+            excluded from the model — law texture below is still real.
           </div>
-        </div>
+        )}
 
         {/* texture bars — score + per-dimension mismatch (actual vs model) */}
         <Section
@@ -165,60 +177,79 @@ export default function CountyPanel({ data }: { data: AppData }) {
         <Section
           title="Presidential trend 2008–2024"
           aside={
-            <span style={{ fontFamily: FONT.sans, fontSize: 11, fontWeight: 600, color: trendColor }}>
-              {POLITICAL_LABELS[rec.political_shift_label] ?? rec.political_shift_label}
-            </span>
+            hasElect ? (
+              <span style={{ fontFamily: FONT.sans, fontSize: 11, fontWeight: 600, color: trendColor }}>
+                {POLITICAL_LABELS[rec.political_shift_label] ?? rec.political_shift_label}
+              </span>
+            ) : null
           }
         >
-          <Sparkbars rec={rec} />
-          <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 4 }}>
-            Democratic two-party vote share each cycle{mockElect ? <em> (synthetic in this build)</em> : " — county presidential returns"}.
-          </div>
+          {hasElect ? (
+            <>
+              <Sparkbars rec={rec} />
+              <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 4 }}>
+                Democratic two-party vote share each cycle{mockElect ? <em> (synthetic in this build)</em> : " — county presidential returns"}.
+              </div>
+            </>
+          ) : (
+            <div style={{ fontFamily: FONT.sans, fontSize: 12, color: C.muted }}>
+              No county-level presidential returns for this geography (e.g. Alaska reports by state-house district, not borough).
+            </div>
+          )}
         </Section>
 
         {/* representation */}
-        <div style={{ marginTop: 22, border: `1px solid ${C.purpleSoft}`, borderRadius: 12, padding: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontFamily: FONT.display, fontSize: 12, fontWeight: 600, color: C.purple }}>Rule Without Voice</span>
-            <span style={{ fontFamily: FONT.display, fontSize: 22, fontWeight: 700, color: C.purple }}>
-              {Math.round(rec.rule_without_voice_score)}
-            </span>
+        {hasDemo && typeof rec.rule_without_voice_score === "number" && (
+          <div style={{ marginTop: 22, border: `1px solid ${C.purpleSoft}`, borderRadius: 12, padding: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ fontFamily: FONT.display, fontSize: 12, fontWeight: 600, color: C.purple }}>Rule Without Voice</span>
+              <span style={{ fontFamily: FONT.display, fontSize: 22, fontWeight: 700, color: C.purple }}>
+                {Math.round(rec.rule_without_voice_score)}
+              </span>
+            </div>
+            <div style={{ height: 7, background: C.purpleSoft, borderRadius: 4, marginTop: 8 }}>
+              <div style={{ width: `${rec.rule_without_voice_score}%`, height: "100%", background: C.purple, borderRadius: 4 }} />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 12 }}>
+              <KV k="Governed-vs-voting gap" v={formatMetric("governed_vs_voting_gap", rec.governed_vs_voting_gap)} />
+              <KV k="Renter share" v={formatMetric("renter_share", rec.renter_share)} />
+              <KV k="Enforcement texture" v={Math.round(rec.enforcement_texture_score)} />
+            </div>
+            <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 10, lineHeight: 1.45 }}>
+              Representation gap, not a judgment of residents.{" "}
+              {mockDemo
+                ? "Mock demographic & election inputs in this build."
+                : "ACS 5-year + 2008–2024 returns; CVAP from ACS citizenship-by-age."}
+            </div>
           </div>
-          <div style={{ height: 7, background: C.purpleSoft, borderRadius: 4, marginTop: 8 }}>
-            <div style={{ width: `${rec.rule_without_voice_score}%`, height: "100%", background: C.purple, borderRadius: 4 }} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 12 }}>
-            <KV k="Governed-vs-voting gap" v={formatMetric("governed_vs_voting_gap", rec.governed_vs_voting_gap)} />
-            <KV k="Renter share" v={formatMetric("renter_share", rec.renter_share)} />
-            <KV k="Enforcement texture" v={Math.round(rec.enforcement_texture_score)} />
-          </div>
-          <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 10, lineHeight: 1.45 }}>
-            Representation gap, not a judgment of residents.{" "}
-            {mockDemo
-              ? "Mock demographic & election inputs in this build."
-              : "ACS 5-year + 2008–2024 returns; CVAP from ACS citizenship-by-age."}
-          </div>
-        </div>
+        )}
 
         {/* demographics */}
         <Section title="Who lives here">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, background: "#eceef3", borderRadius: 9, overflow: "hidden" }}>
-            {(
-              [
-                ["Population", kfmt(rec.population)],
-                ["Median income", "$" + kfmt(rec.median_income)],
-                ["Poverty", formatMetric("poverty_rate", rec.poverty_rate)],
-                ["College", formatMetric("college_attainment_rate", rec.college_attainment_rate)],
-                ["Renters", formatMetric("renter_share", rec.renter_share)],
-                ["Median home", "$" + kfmt(rec.median_home_value)],
-              ] as [string, string][]
-            ).map(([k, v]) => (
-              <div key={k} style={{ background: "#fff", padding: "10px 12px" }}>
-                <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.04em", textTransform: "uppercase", color: "#9298b4" }}>{k}</div>
-                <div style={{ fontFamily: FONT.display, fontSize: 15, fontWeight: 600, color: C.navy, marginTop: 2 }}>{v}</div>
-              </div>
-            ))}
-          </div>
+          {hasDemo ? (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, background: "#eceef3", borderRadius: 9, overflow: "hidden" }}>
+              {(
+                [
+                  ["Population", kfmt(rec.population)],
+                  ["Median income", "$" + kfmt(rec.median_income)],
+                  ["Poverty", formatMetric("poverty_rate", rec.poverty_rate)],
+                  ["College", formatMetric("college_attainment_rate", rec.college_attainment_rate)],
+                  ["Renters", formatMetric("renter_share", rec.renter_share)],
+                  ["Median home", "$" + kfmt(rec.median_home_value)],
+                ] as [string, string][]
+              ).map(([k, v]) => (
+                <div key={k} style={{ background: "#fff", padding: "10px 12px" }}>
+                  <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.04em", textTransform: "uppercase", color: "#9298b4" }}>{k}</div>
+                  <div style={{ fontFamily: FONT.display, fontSize: 15, fontWeight: 600, color: C.navy, marginTop: 2 }}>{v}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ fontFamily: FONT.sans, fontSize: 12, color: C.muted }}>
+              No ACS 5-year county data for this geography (Connecticut moved to planning-region
+              geographies in 2022; some Alaska boroughs use deprecated FIPS).
+            </div>
+          )}
         </Section>
 
         {/* top themes */}
