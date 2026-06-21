@@ -25,6 +25,21 @@ def _write_json(path, obj, *, pretty: bool = False) -> int:
     return len(text.encode())
 
 
+_MOCK_CAVEAT = "In this build, demographic, election, and representation metrics are mock/synthetic placeholders."
+
+
+def _caveats(mock_flags: dict, any_mock: bool) -> list[str]:
+    """Swap the data-provenance caveat to match whether demographics/elections are real."""
+    out = [c for c in CAVEATS if c != _MOCK_CAVEAT]
+    if any_mock:
+        out.append(_MOCK_CAVEAT)
+    else:
+        out.append("Demographics are ACS 5-year estimates and elections are county presidential "
+                   "returns (2008–2024); citizen voting-age population is approximated from "
+                   "citizenship and age, so representation metrics are estimates.")
+    return out
+
+
 def _quantiles(sorted_vals: list[float], qs: list[float]) -> list[float]:
     out = []
     n = len(sorted_vals)
@@ -66,7 +81,9 @@ def _metric_stats(records: list[dict]) -> dict:
 
 
 def export_all(*, counties_geojson, states_geojson, records, cards, source, counts,
-               unmatched, pretty_meta=True):
+               unmatched, mock_flags=None, pretty_meta=True):
+    mock_flags = mock_flags or {"demographics": True, "elections": True, "power": True}
+    any_mock = any(mock_flags.values())
     clean_records = [{k: v for k, v in r.items() if k not in _PRIVATE} for r in records]
 
     sizes = {}
@@ -81,7 +98,7 @@ def export_all(*, counties_geojson, states_geojson, records, cards, source, coun
         "build_time": datetime.now(timezone.utc).isoformat(),
         "generated_with": source,
         "metrics_source": "sample" if source == "build_sample" else "full",
-        "mock": {"demographics": True, "elections": True, "power": True},
+        "mock": mock_flags,
         "counts": {
             **counts,
             "counties_with_data": len(clean_records),
@@ -95,7 +112,7 @@ def export_all(*, counties_geojson, states_geojson, records, cards, source, coun
         "scatter_axes": [{"key": k, "label": _axis_label(k)} for k in dict.fromkeys(SCATTER_AXES)],
         "score_weights": SCORE_WEIGHTS,
         "political_shift_labels": POLITICAL_SHIFT_LABELS,
-        "caveats": CAVEATS,
+        "caveats": _caveats(mock_flags, any_mock),
     }
     sizes["metadata.json"] = _write_json(config.WEB_DATA / "metadata.json", metadata, pretty=pretty_meta)
 
@@ -107,10 +124,10 @@ def export_all(*, counties_geojson, states_geojson, records, cards, source, coun
 _AXIS_LABELS = {m["key"]: m["label"] for m in METRICS}
 _EXTRA_LABELS = {
     "renter_share": "Renter Share", "college_attainment_rate": "College Attainment",
-    "median_home_value": "Median Home Value (mock)", "median_income": "Median Income (mock)",
-    "poverty_rate": "Poverty Rate (mock)", "foreign_born_share": "Foreign-Born Share (mock)",
-    "population": "Population (mock)", "law_count": "Law Count (sampled)",
-    "dem_margin_change_2012_2024": "Dem Margin Change '12→'24 (mock)",
+    "median_home_value": "Median Home Value", "median_income": "Median Income",
+    "poverty_rate": "Poverty Rate", "foreign_born_share": "Foreign-Born Share",
+    "population": "Population", "law_count": "Law Count (sampled)",
+    "dem_margin_change_2012_2024": "Dem Margin Change '12→'24",
 }
 
 

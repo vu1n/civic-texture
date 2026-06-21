@@ -40,13 +40,17 @@ Per-county **theme shares from the sample are therefore noisy**; treat them as i
 `build_all` reads the full dataset and does not have this bias. Sampled metrics are labeled as such in
 the UI (`metrics_source: "sample"`).
 
-## Mock demographics & elections (Phases 1–2)
+## Demographics & elections
 
-In the sample build, **demographic, election, and representation/power metrics are synthetic** —
-deterministically seeded from the county FIPS so scatterplots show plausible structure. They are
-**not real ACS or election returns** and are flagged `mock: true` in `metadata.json`. Real ingestion
-(`ingest_acs.py`, `ingest_elections.py`) is wired for Phase 3+ but defaults off so the build never
-depends on an API key. **Do not cite mock fields.**
+Demographics are **real ACS 5-year estimates** (via the keyless CensusReporter API) and elections are
+**real county presidential returns 2008–2024** (tonmcg). Voting-age and citizen-voting-age population
+come from ACS table **B05003** (sex × age × citizenship); turnout is real 2024 votes ÷ VAP.
+
+Two honest limits: (1) **CVAP** here is the ACS-derived proxy, not the Census Bureau's special CVAP
+tabulation, so representation metrics are estimates; (2) **mismatch** compares real legal texture to a
+demographic/political *proxy expectation* — a heuristic blend, not a fitted model. The `metadata.json`
+`mock` flags report whether a given build fell back to synthetic data (it does only if the ACS/election
+fetch fails); when real, the flags are `false` and the UI copy updates accordingly.
 
 ## Language & framing rules
 

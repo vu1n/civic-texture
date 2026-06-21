@@ -8,8 +8,8 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .classify_laws import classify_to_dict
-from .ingest_acs import generate_mock_demographics
-from .ingest_elections import generate_mock_elections
+from .ingest_acs import fetch_acs, generate_mock_demographics, real_demographics
+from .ingest_elections import fetch_elections, generate_mock_elections, real_elections
 from .schemas import (
     LOCUS_SCORES,
     RULE_WITHOUT_VOICE_WEIGHTS,
@@ -148,37 +148,67 @@ def build_county_metrics(agg: dict, fips_meta: dict, seed: int) -> list[dict]:
         for score_key, weights in SCORE_WEIGHTS.items():
             base[fips][score_key] = composite(fips, weights)
 
-    # --- mock demographics + elections (urbanicity anchored to real law-count percentile) ---
+    # --- demographics + elections: real (ACS/CensusReporter + tonmcg), mock fallback ---
+    try:
+        acs = fetch_acs()
+    except Exception as e:  # noqa: BLE001 - any failure falls back to mock, loudly
+        print(f"      ! ACS fetch failed ({e}); falling back to mock demographics")
+        acs = None
+    try:
+        elections = fetch_elections()
+    except Exception as e:  # noqa: BLE001
+        print(f"      ! elections fetch failed ({e}); falling back to mock elections")
+        elections = None
+
     law_pct = pct_rank({f: base[f]["law_count"] for f in fipses})
+    real_demo_n = real_elect_n = 0
     for fips in fipses:
-        demo = generate_mock_demographics(fips, seed, urban_hint=law_pct[fips])
-        elect = generate_mock_elections(fips, demo, seed)
+        demo = real_demographics(fips, acs.get(fips)) if acs else None
+        if demo is None:
+            demo = generate_mock_demographics(fips, seed, urban_hint=law_pct[fips])
+        else:
+            real_demo_n += 1
+        elect = real_elections(fips, elections) if elections else None
+        if elect is None:
+            elect = generate_mock_elections(fips, demo, seed)
+        else:
+            real_elect_n += 1
+
         rec = base[fips]
         rec.update(elect)
-        # Power/representation (mock + derived).
+
+        # Power / representation: real VAP + CVAP (ACS B05003); turnout = real 2024 votes / VAP.
         pop = demo["population"]
-        vap = int(pop * (1 - demo["under_18_share"]))
-        cvap = int(vap * (1 - 0.5 * demo["foreign_born_share"]))
-        import random
-        rr = random.Random(seed ^ (int(fips) * 11 & 0xFFFFFFFF))
-        turnout = round(min(0.85, max(0.25, 0.42 + 0.25 * demo["college_attainment_rate"] + rr.gauss(0, 0.05))), 3)
+        under18 = demo.get("under_18_share") or 0.23
+        vap = int(demo.get("_vap") or pop * (1 - under18))
+        cvap = int(demo.get("_cvap") or vap)
+        noncit_vap = 1 - (cvap / vap) if vap else 0.0
+        votes24 = (elections or {}).get(fips, {}).get("total_votes_2024") if elections else None
+        turnout = round(min(0.98, votes24 / vap), 3) if (votes24 and vap) else None
+        renter = demo.get("renter_share") or 0.0
         rec.update({
             "total_population": pop,
             "voting_age_population": vap,
             "citizen_voting_age_population": cvap,
             "cvap_share": round(cvap / pop, 4) if pop else None,
             "turnout_rate": turnout,
-            "registered_voter_rate": round(min(0.95, turnout + 0.18 + rr.gauss(0, 0.03)), 3),
             "governed_vs_voting_gap": round(1 - cvap / pop, 4) if pop else None,
-            "renter_representation_gap": round(demo["renter_share"] * (1 - turnout), 4),
-            "minority_cvap_gap": round((1 - demo["white_share"]) * demo["foreign_born_share"], 4),
+            "renter_representation_gap": round(renter * (1 - (turnout if turnout is not None else 0.5)), 4),
+            "minority_cvap_gap": round((1 - (demo.get("white_share") or 0.0)) * noncit_vap, 4),
         })
-        # Strip latent helpers, merge public demo fields.
         for k, v in demo.items():
             if not k.startswith("_"):
                 rec[k] = v
-        rec["_urban"] = demo["_urban"]
-        rec["_income_factor"] = demo["_income_factor"]
+
+    # mock flag is True only when we fell back to synthetic data (real used < half the counties).
+    n = len(fipses) or 1
+    mock_flags = {
+        "demographics": not (bool(acs) and real_demo_n > 0.5 * n),
+        "elections": not (bool(elections) and real_elect_n > 0.5 * n),
+    }
+    mock_flags["power"] = mock_flags["demographics"]  # representation derives from ACS
+    print(f"      demographics real for {real_demo_n}/{n}, elections real for {real_elect_n}/{n} "
+          f"(mock flags: {mock_flags})")
 
     # --- Rule Without Voice (needs texture + demographic percentiles) ---
     rwv_pcts = {
@@ -200,13 +230,18 @@ def build_county_metrics(agg: dict, fips_meta: dict, seed: int) -> list[dict]:
     renter_pct = pct_rank({f: base[f]["renter_share"] for f in fipses})
     pop_pct = pct_rank({f: base[f]["population"] for f in fipses})
     pov_pct = pct_rank({f: base[f]["poverty_rate"] for f in fipses})
+    def _p(d: dict, f: str) -> float:  # percentile with neutral fallback for missing data
+        v = d[f]
+        return v if v is not None else 0.5
+
     for fips in fipses:
-        proxy_raw[fips] = (0.30 * home_pct[fips] + 0.25 * edu_pct[fips] + 0.20 * renter_pct[fips]
-                           + 0.15 * pop_pct[fips] + 0.10 * (1 - pov_pct[fips]))
+        proxy_raw[fips] = (0.30 * _p(home_pct, fips) + 0.25 * _p(edu_pct, fips)
+                           + 0.20 * _p(renter_pct, fips) + 0.15 * _p(pop_pct, fips)
+                           + 0.10 * (1 - _p(pov_pct, fips)))
     proxy_pct = pct_rank(proxy_raw)
-    law_pct = pct_rank({f: base[f]["law_texture_score"] for f in fipses})
+    texture_pct = pct_rank({f: base[f]["law_texture_score"] for f in fipses})
     for fips in fipses:
-        mm = round((law_pct[fips] - proxy_pct[fips]) * 100, 1)
+        mm = round((_p(texture_pct, fips) - _p(proxy_pct, fips)) * 100, 1)
         base[fips]["mismatch_score"] = mm
         base[fips]["mismatch_label"] = (
             "more_texture_than_peers" if mm >= 15 else
@@ -215,4 +250,4 @@ def build_county_metrics(agg: dict, fips_meta: dict, seed: int) -> list[dict]:
 
     records = list(base.values())
     records.sort(key=lambda r: r["county_fips"])
-    return records
+    return records, mock_flags

@@ -1,13 +1,13 @@
 {
   "name": "Civic Texture",
   "tagline": "See the hidden grain of local law, power, and representation.",
-  "build_time": "2026-06-20T18:10:10.318184+00:00",
+  "build_time": "2026-06-21T02:17:42.995022+00:00",
   "generated_with": "build_all",
   "metrics_source": "full",
   "mock": {
-    "demographics": true,
-    "elections": true,
-    "power": true
+    "demographics": false,
+    "elections": false,
+    "power": false
   },
   "counts": {
     "law_chunks_sampled": 410630,
@@ -254,10 +254,10 @@
     },
     {
       "key": "dem_margin_2024",
-      "label": "Dem Margin 2024 (mock)",
+      "label": "Dem Margin 2024",
       "kind": "margin",
       "group": "Politics",
-      "desc": "Mock Democratic two-party margin, percentage points."
+      "desc": "Democratic minus Republican county vote margin, 2024 (percentage points)."
     },
     {
       "key": "rule_without_voice_score",
@@ -459,51 +459,51 @@
     "dem_margin_2024": {
       "kind": "margin",
       "domain": [
-        -37.2,
-        49.4
+        -83.9,
+        75.2
       ],
       "stops": [
-        -37.2,
-        -21.62,
-        -12.8,
-        -3.7,
-        6.0,
-        16.3,
-        49.4
+        -83.9,
+        -60.46,
+        -44.5,
+        -25.8,
+        -6.1,
+        17.82,
+        75.2
       ],
       "diverging": true
     },
     "rule_without_voice_score": {
       "kind": "score",
       "domain": [
-        10.8,
-        89.2
+        4.2,
+        91.9
       ],
       "stops": [
-        10.8,
-        30.8,
-        39.6,
-        49.9,
-        59.7,
-        70.78,
-        89.2
+        4.2,
+        28.28,
+        37.3,
+        49.0,
+        61.4,
+        73.4,
+        91.9
       ],
       "diverging": false
     },
     "mismatch_score": {
       "kind": "margin",
       "domain": [
-        -98.6,
-        97.8
+        -95.9,
+        93.2
       ],
       "stops": [
-        -98.6,
-        -52.6,
-        -28.0,
-        -2.5,
-        27.0,
-        56.82,
-        97.8
+        -95.9,
+        -47.88,
+        -20.3,
+        2.6,
+        24.5,
+        45.92,
+        93.2
       ],
       "diverging": true
     }
@@ -551,7 +551,7 @@
     },
     {
       "key": "dem_margin_2024",
-      "label": "Dem Margin 2024 (mock)"
+      "label": "Dem Margin 2024"
     },
     {
       "key": "rule_without_voice_score",
@@ -571,23 +571,23 @@
     },
     {
       "key": "median_home_value",
-      "label": "Median Home Value (mock)"
+      "label": "Median Home Value"
     },
     {
       "key": "median_income",
-      "label": "Median Income (mock)"
+      "label": "Median Income"
     },
     {
       "key": "poverty_rate",
-      "label": "Poverty Rate (mock)"
+      "label": "Poverty Rate"
     },
     {
       "key": "foreign_born_share",
-      "label": "Foreign-Born Share (mock)"
+      "label": "Foreign-Born Share"
     },
     {
       "key": "population",
-      "label": "Population (mock)"
+      "label": "Population"
     },
     {
       "key": "law_count",
@@ -595,7 +595,7 @@
     },
     {
       "key": "dem_margin_change_2012_2024",
-      "label": "Dem Margin Change '12→'24 (mock)"
+      "label": "Dem Margin Change '12→'24"
     }
   ],
   "score_weights": {
@@ -645,7 +645,7 @@
     "A law appearing in a local code does not mean it is currently enforceable.",
     "Some laws may be obsolete, preempted, unconstitutional, superseded, or inapplicable to a given person or parcel.",
     "County-level harmonization is approximate. A county may contain many municipalities with different laws.",
-    "In this build, demographic, election, and representation metrics are mock/synthetic placeholders.",
-    "This site is for exploration, journalism, and research. It is not legal advice."
+    "This site is for exploration, journalism, and research. It is not legal advice.",
+    "Demographics are ACS 5-year estimates and elections are county presidential returns (2008–2024); citizen voting-age population is approximated from citizenship and age, so representation metrics are estimates."
   ]
 }

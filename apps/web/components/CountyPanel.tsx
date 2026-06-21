@@ -7,7 +7,7 @@ import { colorForValue, formatMetric, kfmt, POLITICAL_LABELS } from "@/lib/metri
 import { useStore } from "@/lib/store";
 import { C, FONT } from "@/lib/theme";
 
-const YEARS = [2000, 2004, 2008, 2012, 2016, 2020, 2024];
+const YEARS = [2008, 2012, 2016, 2020, 2024];
 
 export default function CountyPanel({ data }: { data: AppData }) {
   const selectedFips = useStore((s) => s.selectedFips);
@@ -46,6 +46,8 @@ export default function CountyPanel({ data }: { data: AppData }) {
     );
   }
 
+  const mockDemo = data.meta.mock?.demographics;
+  const mockElect = data.meta.mock?.elections;
   const mm = rec.mismatch_score;
   const mmColor = colorForValue(data.metrics, "mismatch_score", mm);
   const mmBg = mm > 5 ? "#fbeef3" : mm < -5 ? "#e9f4f1" : "#f1f2f7";
@@ -114,7 +116,7 @@ export default function CountyPanel({ data }: { data: AppData }) {
 
         {/* political trend */}
         <Section
-          title="Presidential trend 2000–2024"
+          title="Presidential trend 2008–2024"
           aside={
             <span style={{ fontFamily: FONT.sans, fontSize: 11, fontWeight: 600, color: trendColor }}>
               {POLITICAL_LABELS[rec.political_shift_label] ?? rec.political_shift_label}
@@ -123,7 +125,7 @@ export default function CountyPanel({ data }: { data: AppData }) {
         >
           <Sparkbars rec={rec} />
           <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 4 }}>
-            Bars show Democratic two-party vote share each cycle. <em>(synthetic in this build)</em>
+            Democratic two-party vote share each cycle{mockElect ? <em> (synthetic in this build)</em> : " — county presidential returns"}.
           </div>
         </Section>
 
@@ -144,7 +146,10 @@ export default function CountyPanel({ data }: { data: AppData }) {
             <KV k="Enforcement texture" v={Math.round(rec.enforcement_texture_score)} />
           </div>
           <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 10, lineHeight: 1.45 }}>
-            Representation gap, not a judgment of residents. Mock demographic &amp; election inputs in this build.
+            Representation gap, not a judgment of residents.{" "}
+            {mockDemo
+              ? "Mock demographic & election inputs in this build."
+              : "ACS 5-year + 2008–2024 returns; CVAP from ACS citizenship-by-age."}
           </div>
         </div>
 

@@ -15,18 +15,24 @@ results are *text matches*, not enforceability determinations. See [docs/CAVEATS
 
 ---
 
-## What's real vs. mock (current build)
+## What's real (current build)
 
 | Layer | Source | Status |
 | --- | --- | --- |
-| Local-law text + LOCUS scores | **LOCUS-v1** (HuggingFace), real | ✅ real, sampled |
+| Local-law text + LOCUS scores | **LOCUS-v1** (HuggingFace) | ✅ real |
 | County geometry + FIPS | **us-atlas** TopoJSON (Census-derived) | ✅ real |
 | Theme classifiers (8 themes) | Keyword/regex weak labels | ✅ real |
-| Demographics, elections, representation | — | ⚠️ **synthetic placeholders** (Phase 3+), clearly flagged |
+| Demographics | **ACS 5-year** via CensusReporter (keyless) | ✅ real |
+| Elections 2008–2024 | **tonmcg** county returns (keyless) | ✅ real |
+| VAP / CVAP / turnout / Rule Without Voice | ACS **B05003** + real 2024 votes | ✅ real-derived |
+
+Everything is keyless — no Census API key needed. If a fetch fails, the build falls back to
+deterministic mock data and flags it `mock: true` in `metadata.json` (and the UI says so).
 
 The **Mismatch Score** (actual law texture vs. demographic/political expectation) is the centerpiece
-metric. Because its demographic inputs are mock in this build, treat mismatch as illustrative until
-real ACS/election ingestion is wired (`pipelines/.../ingest_acs.py`, `ingest_elections.py`).
+metric. Two honest limits: CVAP is the ACS-derived proxy (not the Census special CVAP tab), and the
+"expectation" is a heuristic demographic/political blend, not a fitted model — so read mismatch as an
+interpretable residual, not a causal claim.
 
 ---
 
@@ -135,10 +141,11 @@ instead, `@cloudflare/next-on-pages` also works.)
 
 ## Roadmap (spec phases)
 
-- ✅ **Phase 1–2** — app shell, MapLibre choropleth, LOCUS sample → real county metrics + law cards
-- ⏳ **Phase 3** — real ACS demographics + county presidential returns 2000–2024
-- ⏳ **Phase 4** — CVAP-based representation, refined Rule Without Voice
-- ⏳ **Phase 5** — polish: richer search, more sharable state, loading states
+- ✅ **Phase 1–2** — app shell, MapLibre choropleth, LOCUS → real county metrics + law cards
+- ✅ **Phase 3** — real ACS demographics + county presidential returns 2008–2024 (keyless)
+- ✅ **Phase 4** — CVAP-based representation (ACS B05003), Rule Without Voice
+- ⏳ **Phase 5** — polish: richer search, more sharable state, loading states; swap the mismatch
+  proxy for a fitted model; broaden LOCUS county coverage beyond the current 365
 
 ## Principle
 

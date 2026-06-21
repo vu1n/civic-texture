@@ -2,9 +2,9 @@
 
     cd pipelines && uv run python scripts/build_all.py
 
-Heavy (≈1.8GB streamed). Demographics/elections remain mock unless real ingestion is wired
-(see ingest_acs.ingest_acs_real / ingest_elections.ingest_elections_real). The full read has
-no contiguous-slice sampling bias.
+Heavy (≈1.8GB read from local shards). Demographics come from real ACS 5-year (CensusReporter,
+keyless) and elections from real county returns 2008–2024 (tonmcg); both cached in data/raw/.
+The full read has no contiguous-slice sampling bias.
 """
 from __future__ import annotations
 
@@ -41,8 +41,8 @@ def main() -> None:
     agg, cards, unmatched = aggregate(all_rows(), resolve, geo["fips_meta"], cfg.cards_per_county)
     print(f"      {len(agg)} counties with data, {len(cards)} cards, {unmatched} unmatched")
 
-    print("[3/5] metrics")
-    records = build_county_metrics(agg, geo["fips_meta"], cfg.seed)
+    print("[3/5] metrics + real demographics/elections")
+    records, mock_flags = build_county_metrics(agg, geo["fips_meta"], cfg.seed)
 
     print("[4/5] export")
     sizes = export_all(
@@ -53,6 +53,7 @@ def main() -> None:
         source="build_all",
         counts={"law_chunks_sampled": seen, "counties_total": len(geo["fips_meta"])},
         unmatched=unmatched,
+        mock_flags=mock_flags,
     )
     for name, n in sizes.items():
         print(f"      {name:<24} {n/1024:8.1f} KB")

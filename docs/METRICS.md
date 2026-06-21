@@ -39,7 +39,7 @@ morality_texture_score   = 0.40·morality_vice_share_pct + 0.25·paternalism_pct
 (Housing's "opacity within zoning/housing laws" term is approximated by overall opacity percentile in
 the MVP.)
 
-## Political shift (mock data in MVP)
+## Political shift (real county returns 2008–2024)
 
 ```
 dem_margin            = Dem two-party share − Rep two-party share   (percentage points)
@@ -49,7 +49,7 @@ change_2012_2024      = dem_margin_2024 − dem_margin_2012
 Labels: `blue_stable` (margin>10, |change|<5), `red_stable` (margin<−10, |change|<5),
 `blue_shifting` (change≥10), `red_shifting` (change≤−10), `swing` (|margin|<5), else `mixed`.
 
-## Rule Without Voice (mock inputs in MVP)
+## Rule Without Voice (real ACS-derived inputs)
 
 ```
 governed_vs_voting_gap = 1 − citizen_voting_age_population / total_population   (VAP fallback ⇒ low confidence)
@@ -69,5 +69,6 @@ mismatch_score       = percentile(actual_law_texture_score) − percentile(expec
 ```
 
 Positive ⇒ more legal texture than similar counties; negative ⇒ less. Future work replaces the proxy
-with a fitted model. Because the proxy currently rides on **mock** demographics, mismatch is
-illustrative only in the sample build.
+with a fitted model. The proxy now rides on **real ACS demographics**, so mismatch is interpretable
+(positive ⇒ more legal texture than a county's wealth/education/tenure/size/poverty profile predicts),
+but it remains a heuristic residual, not a causal claim.

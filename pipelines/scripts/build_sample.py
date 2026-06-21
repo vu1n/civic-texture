@@ -1,4 +1,4 @@
-"""Fast sample build: national LOCUS sample (HTTP) + geometry + mock demo/elections.
+"""Fast sample build: national LOCUS sample (HTTP) + geometry + real ACS demographics & elections.
 
     cd pipelines && uv run python scripts/build_sample.py
 
@@ -34,8 +34,8 @@ def main() -> None:
     print(f"      {len(agg)} counties with data, {len(cards)} law cards, "
           f"{unmatched} unmatched county rows")
 
-    print("[4/5] metrics")
-    records = build_county_metrics(agg, geo["fips_meta"], cfg.seed)
+    print("[4/5] metrics + real demographics/elections")
+    records, mock_flags = build_county_metrics(agg, geo["fips_meta"], cfg.seed)
 
     print("[5/5] export")
     sizes = export_all(
@@ -47,6 +47,7 @@ def main() -> None:
         counts={"law_chunks_sampled": len(rows),
                 "counties_total": len(geo["fips_meta"])},
         unmatched=unmatched,
+        mock_flags=mock_flags,
     )
     for name, n in sizes.items():
         print(f"      {name:<24} {n/1024:8.1f} KB")
