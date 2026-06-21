@@ -50,6 +50,9 @@ export async function loadAll(): Promise<AppData> {
     "dem_margin_2024",
     "law_count",
     "border_texture_gap",
+    "housing_border_gap",
+    "enforcement_border_gap",
+    "morality_border_gap",
   ]);
   for (const f of counties.features) {
     const fips = String(f.properties.county_fips ?? f.id ?? "");

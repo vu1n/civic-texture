@@ -31,9 +31,17 @@ export const POLITICAL_LABELS: Record<string, string> = {
 
 type Scale = "seq" | "div" | "shift" | "categorical";
 
+// Cross-state border-discontinuity layers (per dimension). dim = the texture score they compare.
+export const BORDER_LAYERS: Record<string, { label: string; dim: string }> = {
+  border_texture_gap: { label: "Border · Law", dim: "law_texture_score" },
+  housing_border_gap: { label: "Border · Housing", dim: "housing_texture_score" },
+  enforcement_border_gap: { label: "Border · Enforcement", dim: "enforcement_texture_score" },
+  morality_border_gap: { label: "Border · Morality", dim: "morality_texture_score" },
+};
+
 export function scaleFor(key: string): Scale {
   if (key === "political_shift_label") return "categorical";
-  if (key === "mismatch_score" || key === "border_texture_gap") return "div";
+  if (key === "mismatch_score" || key in BORDER_LAYERS) return "div";
   if (key.startsWith("dem_margin")) return "shift";
   return "seq";
 }
@@ -158,7 +166,7 @@ export function formatMetric(key: string, v: number | string | null | undefined)
   if (v === null || v === undefined || v === "") return "—";
   if (key === "political_shift_label") return POLITICAL_LABELS[v as string] ?? (v as string);
   if (typeof v !== "number") return String(v);
-  if (key === "mismatch_score" || key === "border_texture_gap") return (v > 0 ? "+" : "") + Math.round(v);
+  if (key === "mismatch_score" || key in BORDER_LAYERS) return (v > 0 ? "+" : "") + Math.round(v);
   if (key === "dem_margin_2024" || key.startsWith("dem_margin")) {
     if (key.includes("change") || key.includes("slope")) return (v > 0 ? "+" : "") + Math.round(v);
     return (v > 0 ? "D+" : "R+") + Math.abs(Math.round(v));
@@ -184,14 +192,14 @@ export function layerOptions(meta: Metadata): { key: string; label: string }[] {
     }
     out.push({ key: m.key, label: m.label });
   }
-  // Derived layer (computed in features.py, not in the metric registry).
-  out.push({ key: "border_texture_gap", label: "Border Discontinuity" });
+  // Derived border layers (computed in features.py, not in the metric registry).
+  for (const key of Object.keys(BORDER_LAYERS)) out.push({ key, label: BORDER_LAYERS[key].label });
   return out;
 }
 
 export function metricLabel(meta: Metadata, key: string): string {
   if (key === "dem_margin_2024") return "Political Shift";
-  if (key === "border_texture_gap") return "Border Discontinuity";
+  if (key in BORDER_LAYERS) return BORDER_LAYERS[key].label;
   const m = meta.metrics.find((x) => x.key === key);
   if (m) return m.label;
   const a = meta.scatter_axes.find((x) => x.key === key);
@@ -199,8 +207,10 @@ export function metricLabel(meta: Metadata, key: string): string {
 }
 
 export function metricSub(meta: Metadata, key: string): string {
-  if (key === "border_texture_gap")
-    return "A county's law texture minus its cross-state neighbors' — where the state line is a legal seam.";
+  if (key in BORDER_LAYERS) {
+    const dim = BORDER_LAYERS[key].label.replace("Border · ", "").toLowerCase();
+    return `A county's ${dim} texture minus its cross-state neighbors' — where the state line is a legal seam.`;
+  }
   const m = meta.metrics.find((x) => x.key === key);
   return m?.desc ?? "";
 }

@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { C, FONT } from "@/lib/theme";
 import Scatter from "./Scatter";
 import LawSearch from "./LawSearch";
+import BorderSeams from "./BorderSeams";
 
 export default function Drawer({ data }: { data: AppData }) {
   const tab = useStore((s) => s.bottomTab);
@@ -37,12 +38,15 @@ export default function Drawer({ data }: { data: AppData }) {
         <Tab active={tab === "law"} onClick={() => setTab("law")}>
           Law Search
         </Tab>
+        <Tab active={tab === "border"} onClick={() => setTab("border")}>
+          Border Seams
+        </Tab>
         <span style={{ marginLeft: "auto", fontFamily: FONT.mono, fontSize: 10, color: C.faint }}>
-          click any point or cell to open a county
+          click any point, cell, or seam to open a county
         </span>
       </div>
 
-      {tab === "scatter" ? <Scatter data={data} /> : <LawSearch data={data} />}
+      {tab === "scatter" ? <Scatter data={data} /> : tab === "law" ? <LawSearch data={data} /> : <BorderSeams data={data} />}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-export type BottomTab = "scatter" | "law";
+export type BottomTab = "scatter" | "law" | "border";
 
 export interface ExplorerState {
   layer: string;

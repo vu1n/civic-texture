@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppData } from "@/lib/data";
 import { topTheme } from "@/lib/data";
 import {
+  BORDER_LAYERS,
   choroplethPaint,
   colorForValue,
   domainFor,
@@ -31,6 +32,8 @@ export default function MapView({ data }: { data: AppData }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const readyRef = useRef(false);
   const [hover, setHover] = useState<HoverState | null>(null);
+  const [links, setLinks] = useState<{ mid: [number, number]; delta: number }[]>([]);
+  const [, setMoveTick] = useState(0);
 
   const layer = useStore((s) => s.layer);
   const selectedFips = useStore((s) => s.selectedFips);
@@ -126,6 +129,7 @@ export default function MapView({ data }: { data: AppData }) {
 
       map.fitBounds([[-125, 24], [-66.5, 49.5]], { padding: 24, duration: 0 });
       readyRef.current = true;
+      map.on("move", () => setMoveTick((t) => (t + 1) % 1_000_000)); // reproject overlay labels
 
       map.on("mousemove", "county-fill", (e) => {
         const f = e.features?.[0];
@@ -172,22 +176,33 @@ export default function MapView({ data }: { data: AppData }) {
     map.setFilter("county-selected", ["==", ["get", "county_fips"], selectedFips ?? "__none__"]);
 
     const rec = selectedFips ? data.metricsByFips.get(selectedFips) : null;
-    const neighbors = (rec?.cross_state_neighbors ?? []) as { county_fips: string }[];
+    const neighbors = rec?.cross_state_neighbors ?? [];
     const self = selectedFips ? centroids.get(selectedFips) : null;
-    const links = self
-      ? neighbors
-          .map((n) => centroids.get(n.county_fips))
-          .filter((c): c is [number, number] => !!c)
-          .map((c) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [self, c] } }))
-      : [];
+    const dim = BORDER_LAYERS[layer]?.dim ?? "law_texture_score";
+    const selfScore = rec?.[dim] as number | undefined;
+
+    const features: unknown[] = [];
+    const labels: { mid: [number, number]; delta: number }[] = [];
+    if (self) {
+      for (const n of neighbors) {
+        const c = centroids.get(n.county_fips);
+        if (!c) continue;
+        features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [self, c] } });
+        const ns = n[dim as keyof typeof n] as number | undefined;
+        if (typeof selfScore === "number" && typeof ns === "number") {
+          labels.push({ mid: [(self[0] + c[0]) / 2, (self[1] + c[1]) / 2], delta: selfScore - ns });
+        }
+      }
+    }
     (map.getSource("border-links") as maplibregl.GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: links as never,
+      features: features as never,
     });
     map.setFilter("county-neighbors", ["in", ["get", "county_fips"], ["literal", neighbors.map((n) => n.county_fips)]]);
+    setLinks(labels);
     // gentle regional focus so the selected county + its cross-state links are legible
     if (self) map.easeTo({ center: self, zoom: Math.max(map.getZoom(), 4.8), duration: 650 });
-  }, [selectedFips, data, centroids]);
+  }, [selectedFips, layer, data, centroids]);
 
   // ---- hover outline ----
   useEffect(() => {
@@ -224,6 +239,36 @@ export default function MapView({ data }: { data: AppData }) {
       {/* map */}
       <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
         <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
+
+        {/* cross-state connector delta labels (projected to screen, follow pan/zoom) */}
+        {mapRef.current &&
+          links.map((l, i) => {
+            const p = mapRef.current!.project(l.mid);
+            return (
+              <div
+                key={i}
+                style={{
+                  position: "absolute",
+                  left: p.x,
+                  top: p.y,
+                  transform: "translate(-50%,-50%)",
+                  zIndex: 6,
+                  pointerEvents: "none",
+                  background: "#c8851b",
+                  color: "#fff",
+                  fontFamily: FONT.mono,
+                  fontSize: 10,
+                  fontWeight: 600,
+                  padding: "1px 5px",
+                  borderRadius: 5,
+                  boxShadow: "0 1px 4px rgba(28,31,58,.3)",
+                }}
+              >
+                {l.delta > 0 ? "+" : ""}
+                {Math.round(l.delta)}
+              </div>
+            );
+          })}
 
         {/* cursor tooltip */}
         {tt && (
