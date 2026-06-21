@@ -1,0 +1,5 @@
+packages:
+  - "apps/*"
+# Next pulls sharp transitively; we set images.unoptimized=true so its native build isn't needed.
+allowBuilds:
+  sharp: false

@@ -1,0 +1,651 @@
+{
+  "name": "Civic Texture",
+  "tagline": "See the hidden grain of local law, power, and representation.",
+  "build_time": "2026-06-20T18:10:10.318184+00:00",
+  "generated_with": "build_all",
+  "metrics_source": "full",
+  "mock": {
+    "demographics": true,
+    "elections": true,
+    "power": true
+  },
+  "counts": {
+    "law_chunks_sampled": 410630,
+    "counties_total": 3142,
+    "counties_with_data": 365,
+    "law_cards": 2190,
+    "unmatched_county_rows": 11251
+  },
+  "themes": [
+    {
+      "key": "zoning",
+      "label": "Zoning",
+      "blurb": "Land-use, lot, and dimensional controls.",
+      "terms": [
+        "zoning",
+        "setback",
+        "variance",
+        "conditional use",
+        "special use permit",
+        "minimum lot",
+        "lot size",
+        "floor area ratio",
+        "height limit",
+        "parking requirement",
+        "off-street parking",
+        "nonconforming use",
+        "rezoning",
+        "site plan",
+        "subdivision"
+      ]
+    },
+    {
+      "key": "housing_friction",
+      "label": "Housing Friction",
+      "blurb": "Rules that constrain who can build or live where.",
+      "terms": [
+        "accessory dwelling unit",
+        "ADU",
+        "boarding house",
+        "rooming house",
+        "short-term rental",
+        "vacation rental",
+        "occupancy limit",
+        "single-family",
+        "manufactured home",
+        "mobile home",
+        "multi-family",
+        "duplex",
+        "density",
+        "parking minimum"
+      ]
+    },
+    {
+      "key": "public_order",
+      "label": "Public Order",
+      "blurb": "Conduct, presence, and use of public space.",
+      "terms": [
+        "loitering",
+        "curfew",
+        "camping",
+        "sleeping",
+        "begging",
+        "panhandling",
+        "public nuisance",
+        "noise",
+        "disorderly",
+        "vagrancy",
+        "obstruction",
+        "sidewalk",
+        "park hours"
+      ]
+    },
+    {
+      "key": "morality_vice",
+      "label": "Morality / Vice",
+      "blurb": "Adult, intoxicant, and morality regulation.",
+      "terms": [
+        "adult entertainment",
+        "sexually oriented business",
+        "nudity",
+        "obscene",
+        "lewd",
+        "indecent",
+        "gambling",
+        "liquor",
+        "alcoholic beverage",
+        "cannabis",
+        "marijuana",
+        "massage establishment",
+        "escort",
+        "cabaret"
+      ]
+    },
+    {
+      "key": "business_permits",
+      "label": "Business Permits",
+      "blurb": "Licensing, permitting, and revocation language.",
+      "terms": [
+        "business license",
+        "permit required",
+        "application fee",
+        "inspection required",
+        "revocation",
+        "suspension",
+        "certificate of occupancy",
+        "vendor permit",
+        "peddler",
+        "solicitor",
+        "itinerant merchant"
+      ]
+    },
+    {
+      "key": "fines_penalties",
+      "label": "Fines / Penalties",
+      "blurb": "Sanctions, citations, and accumulating liability.",
+      "terms": [
+        "fine",
+        "penalty",
+        "misdemeanor",
+        "infraction",
+        "imprisonment",
+        "jail",
+        "civil penalty",
+        "administrative citation",
+        "lien",
+        "abatement",
+        "forfeiture",
+        "each day shall constitute a separate offense"
+      ]
+    },
+    {
+      "key": "official_discretion",
+      "label": "Official Discretion",
+      "blurb": "Open-ended authority granted to officials.",
+      "terms": [
+        "in the opinion of",
+        "at the discretion of",
+        "may deny",
+        "may revoke",
+        "deemed necessary",
+        "satisfactory to",
+        "reasonable judgment",
+        "public welfare",
+        "good moral character",
+        "character of the neighborhood"
+      ]
+    },
+    {
+      "key": "zombie_archaic",
+      "label": "Zombie / Archaic",
+      "blurb": "Text flag only — not a claim of enforceability.",
+      "terms": [
+        "sodomy",
+        "fornication",
+        "cohabitation",
+        "vagrancy",
+        "morals",
+        "lewdness",
+        "indecent exposure",
+        "common drunkard",
+        "fortune telling",
+        "beggar",
+        "tramp"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "key": "law_texture_score",
+      "label": "Law Texture",
+      "kind": "score",
+      "group": "Texture",
+      "desc": "Composite of opacity, enforcement discretion, paternalism, and burden-heavy theme shares."
+    },
+    {
+      "key": "housing_texture_score",
+      "label": "Housing Texture",
+      "kind": "score",
+      "group": "Texture",
+      "desc": "Zoning + housing-friction + permit/discretion language intensity."
+    },
+    {
+      "key": "enforcement_texture_score",
+      "label": "Enforcement Texture",
+      "kind": "score",
+      "group": "Texture",
+      "desc": "Enforcement discretion, fines/penalties, and public-order share."
+    },
+    {
+      "key": "morality_texture_score",
+      "label": "Morality Texture",
+      "kind": "score",
+      "group": "Texture",
+      "desc": "Morality/vice share, paternalism, and archaic-language flags."
+    },
+    {
+      "key": "mean_opacity",
+      "label": "Opacity",
+      "kind": "mean",
+      "group": "LOCUS",
+      "desc": "Mean LOCUS opacity (z-score) of sampled chunks."
+    },
+    {
+      "key": "mean_paternalism",
+      "label": "Paternalism",
+      "kind": "mean",
+      "group": "LOCUS",
+      "desc": "Mean LOCUS paternalism (z-score)."
+    },
+    {
+      "key": "mean_enforcement_discretion",
+      "label": "Enforcement Discretion",
+      "kind": "mean",
+      "group": "LOCUS",
+      "desc": "Mean LOCUS enforcement-discretion (z-score)."
+    },
+    {
+      "key": "public_order_share",
+      "label": "Public Order Share",
+      "kind": "share",
+      "group": "Themes",
+      "desc": "Share of substantive chunks flagged public-order."
+    },
+    {
+      "key": "zoning_share",
+      "label": "Zoning Share",
+      "kind": "share",
+      "group": "Themes",
+      "desc": "Share of substantive chunks flagged zoning."
+    },
+    {
+      "key": "morality_vice_share",
+      "label": "Morality/Vice Share",
+      "kind": "share",
+      "group": "Themes",
+      "desc": "Share of substantive chunks flagged morality/vice."
+    },
+    {
+      "key": "political_shift_label",
+      "label": "Political Shift",
+      "kind": "categorical",
+      "group": "Politics",
+      "desc": "Mock 2000–2024 presidential-margin trend label."
+    },
+    {
+      "key": "dem_margin_2024",
+      "label": "Dem Margin 2024 (mock)",
+      "kind": "margin",
+      "group": "Politics",
+      "desc": "Mock Democratic two-party margin, percentage points."
+    },
+    {
+      "key": "rule_without_voice_score",
+      "label": "Rule Without Voice",
+      "kind": "score",
+      "group": "Power",
+      "desc": "Governed-vs-voting gap, renter share, minority CVAP gap, and burden texture (mock inputs)."
+    },
+    {
+      "key": "mismatch_score",
+      "label": "Mismatch Score",
+      "kind": "margin",
+      "group": "Power",
+      "desc": "Actual law texture minus demographic/political expectation (percentile residual)."
+    }
+  ],
+  "metric_stats": {
+    "law_texture_score": {
+      "kind": "score",
+      "domain": [
+        4.6,
+        98.0
+      ],
+      "stops": [
+        4.6,
+        25.26,
+        37.4,
+        50.2,
+        63.6,
+        73.82,
+        98.0
+      ],
+      "diverging": false
+    },
+    "housing_texture_score": {
+      "kind": "score",
+      "domain": [
+        7.4,
+        87.3
+      ],
+      "stops": [
+        7.4,
+        25.14,
+        37.5,
+        51.3,
+        62.4,
+        71.58,
+        87.3
+      ],
+      "diverging": false
+    },
+    "enforcement_texture_score": {
+      "kind": "score",
+      "domain": [
+        5.4,
+        93.5
+      ],
+      "stops": [
+        5.4,
+        26.14,
+        35.5,
+        49.0,
+        65.1,
+        75.46,
+        93.5
+      ],
+      "diverging": false
+    },
+    "morality_texture_score": {
+      "kind": "score",
+      "domain": [
+        2.9,
+        99.4
+      ],
+      "stops": [
+        2.9,
+        25.74,
+        36.8,
+        49.5,
+        63.3,
+        74.26,
+        99.4
+      ],
+      "diverging": false
+    },
+    "mean_opacity": {
+      "kind": "mean",
+      "domain": [
+        -0.3953,
+        0.8777
+      ],
+      "stops": [
+        -0.3953,
+        -0.0832,
+        0.051,
+        0.1749,
+        0.2948,
+        0.437,
+        0.8777
+      ],
+      "diverging": false
+    },
+    "mean_paternalism": {
+      "kind": "mean",
+      "domain": [
+        -0.9095,
+        0.1731
+      ],
+      "stops": [
+        -0.9095,
+        -0.3072,
+        -0.2396,
+        -0.1672,
+        -0.0833,
+        0.0033,
+        0.1731
+      ],
+      "diverging": false
+    },
+    "mean_enforcement_discretion": {
+      "kind": "mean",
+      "domain": [
+        -1.2286,
+        0.3736
+      ],
+      "stops": [
+        -1.2286,
+        -0.3689,
+        -0.2788,
+        -0.1811,
+        -0.0782,
+        -0.0025,
+        0.3736
+      ],
+      "diverging": false
+    },
+    "public_order_share": {
+      "kind": "share",
+      "domain": [
+        0.0,
+        0.1667
+      ],
+      "stops": [
+        0.0,
+        0.033,
+        0.044,
+        0.0568,
+        0.0714,
+        0.0875,
+        0.1667
+      ],
+      "diverging": false
+    },
+    "zoning_share": {
+      "kind": "share",
+      "domain": [
+        0.0159,
+        0.6252
+      ],
+      "stops": [
+        0.0159,
+        0.0802,
+        0.1324,
+        0.2024,
+        0.2771,
+        0.3337,
+        0.6252
+      ],
+      "diverging": false
+    },
+    "morality_vice_share": {
+      "kind": "share",
+      "domain": [
+        0.0,
+        0.1265
+      ],
+      "stops": [
+        0.0,
+        0.0024,
+        0.0066,
+        0.0122,
+        0.0202,
+        0.0333,
+        0.1265
+      ],
+      "diverging": false
+    },
+    "political_shift_label": {
+      "kind": "categorical",
+      "categories": [
+        "blue_stable",
+        "red_stable",
+        "blue_shifting",
+        "red_shifting",
+        "swing",
+        "mixed"
+      ]
+    },
+    "dem_margin_2024": {
+      "kind": "margin",
+      "domain": [
+        -37.2,
+        49.4
+      ],
+      "stops": [
+        -37.2,
+        -21.62,
+        -12.8,
+        -3.7,
+        6.0,
+        16.3,
+        49.4
+      ],
+      "diverging": true
+    },
+    "rule_without_voice_score": {
+      "kind": "score",
+      "domain": [
+        10.8,
+        89.2
+      ],
+      "stops": [
+        10.8,
+        30.8,
+        39.6,
+        49.9,
+        59.7,
+        70.78,
+        89.2
+      ],
+      "diverging": false
+    },
+    "mismatch_score": {
+      "kind": "margin",
+      "domain": [
+        -98.6,
+        97.8
+      ],
+      "stops": [
+        -98.6,
+        -52.6,
+        -28.0,
+        -2.5,
+        27.0,
+        56.82,
+        97.8
+      ],
+      "diverging": true
+    }
+  },
+  "scatter_axes": [
+    {
+      "key": "law_texture_score",
+      "label": "Law Texture"
+    },
+    {
+      "key": "housing_texture_score",
+      "label": "Housing Texture"
+    },
+    {
+      "key": "enforcement_texture_score",
+      "label": "Enforcement Texture"
+    },
+    {
+      "key": "morality_texture_score",
+      "label": "Morality Texture"
+    },
+    {
+      "key": "mean_opacity",
+      "label": "Opacity"
+    },
+    {
+      "key": "mean_paternalism",
+      "label": "Paternalism"
+    },
+    {
+      "key": "mean_enforcement_discretion",
+      "label": "Enforcement Discretion"
+    },
+    {
+      "key": "public_order_share",
+      "label": "Public Order Share"
+    },
+    {
+      "key": "zoning_share",
+      "label": "Zoning Share"
+    },
+    {
+      "key": "morality_vice_share",
+      "label": "Morality/Vice Share"
+    },
+    {
+      "key": "dem_margin_2024",
+      "label": "Dem Margin 2024 (mock)"
+    },
+    {
+      "key": "rule_without_voice_score",
+      "label": "Rule Without Voice"
+    },
+    {
+      "key": "mismatch_score",
+      "label": "Mismatch Score"
+    },
+    {
+      "key": "renter_share",
+      "label": "Renter Share"
+    },
+    {
+      "key": "college_attainment_rate",
+      "label": "College Attainment"
+    },
+    {
+      "key": "median_home_value",
+      "label": "Median Home Value (mock)"
+    },
+    {
+      "key": "median_income",
+      "label": "Median Income (mock)"
+    },
+    {
+      "key": "poverty_rate",
+      "label": "Poverty Rate (mock)"
+    },
+    {
+      "key": "foreign_born_share",
+      "label": "Foreign-Born Share (mock)"
+    },
+    {
+      "key": "population",
+      "label": "Population (mock)"
+    },
+    {
+      "key": "law_count",
+      "label": "Law Count (sampled)"
+    },
+    {
+      "key": "dem_margin_change_2012_2024",
+      "label": "Dem Margin Change '12→'24 (mock)"
+    }
+  ],
+  "score_weights": {
+    "law_texture_score": {
+      "opacity_pct": 0.2,
+      "enforcement_discretion_pct": 0.2,
+      "paternalism_pct": 0.15,
+      "public_order_share_pct": 0.15,
+      "fines_penalties_share_pct": 0.1,
+      "business_permits_share_pct": 0.1,
+      "housing_friction_share_pct": 0.1
+    },
+    "housing_texture_score": {
+      "zoning_share_pct": 0.3,
+      "housing_friction_share_pct": 0.25,
+      "opacity_pct": 0.2,
+      "business_permits_share_pct": 0.15,
+      "official_discretion_share_pct": 0.1
+    },
+    "enforcement_texture_score": {
+      "enforcement_discretion_pct": 0.3,
+      "fines_penalties_share_pct": 0.25,
+      "public_order_share_pct": 0.2,
+      "problem_salience_pct": 0.15,
+      "official_discretion_share_pct": 0.1
+    },
+    "morality_texture_score": {
+      "morality_vice_share_pct": 0.4,
+      "paternalism_pct": 0.25,
+      "public_order_share_pct": 0.15,
+      "zombie_archaic_share_pct": 0.1,
+      "problem_salience_pct": 0.1
+    }
+  },
+  "political_shift_labels": [
+    "blue_stable",
+    "red_stable",
+    "blue_shifting",
+    "red_shifting",
+    "swing",
+    "mixed",
+    "low_data"
+  ],
+  "caveats": [
+    "Civic Texture analyzes public legal text and public demographic/election data.",
+    "Classifier results are probabilistic and may be wrong.",
+    "A law appearing in a local code does not mean it is currently enforceable.",
+    "Some laws may be obsolete, preempted, unconstitutional, superseded, or inapplicable to a given person or parcel.",
+    "County-level harmonization is approximate. A county may contain many municipalities with different laws.",
+    "In this build, demographic, election, and representation metrics are mock/synthetic placeholders.",
+    "This site is for exploration, journalism, and research. It is not legal advice."
+  ]
+}

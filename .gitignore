@@ -1,0 +1,33 @@
+# Node
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.turbo/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.uv/
+pipelines/.venv/
+
+# Data (large / generated). Keep the small generated frontend exports tracked.
+data/raw/*
+data/interim/*
+data/processed/*
+data/exports/*
+!data/**/.gitkeep
+*.duckdb
+*.parquet
+
+# Env
+.env
+.env.local
+.env*.local
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

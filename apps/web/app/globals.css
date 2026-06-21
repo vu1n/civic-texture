@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* Civic Texture — design tokens from the approved Explorer design.
+   Cool slate canvas, navy ink, magenta + civic-purple accents, IBM Plex Mono for figures.
+   Font family vars (--font-display/sans/mono) are injected by next/font in layout.tsx. */
+@theme {
+  --color-canvas: #eef0f4;
+  --color-canvas-2: #e4e7ef;
+  --color-surface: #ffffff;
+  --color-navy: #1c1f3a;
+  --color-navy-2: #2a2e4d;
+  --color-magenta: #cc2f63;
+  --color-purple: #4a3b8f;
+  --color-purple-soft: #ece9f7;
+  --color-ink: #1c1f3a;
+  --color-ink-soft: #5c6178;
+  --color-muted: #8b90a8;
+  --color-faint: #a7abc0;
+  --color-line: #dfe2ea;
+  --color-line-soft: #eceef3;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-navy);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.font-display {
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7ccda;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+select {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* MapLibre canvas blends into the slate map panel; we draw our own tooltip/legend. */
+.maplibregl-ctrl-attrib {
+  font-family: var(--font-mono), monospace;
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.6);
+}
+.maplibregl-ctrl-group {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--color-line);
+}
+.maplibregl-canvas:focus {
+  outline: none;
+}
+
+@keyframes ct-fade {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ct-fade {
+  animation: ct-fade 0.16s ease-out;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "civic-texture",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Civic Texture — see the hidden grain of local law, power, and representation.",
+  "scripts": {
+    "dev": "pnpm --filter @civic-texture/web dev",
+    "build": "pnpm --filter @civic-texture/web build",
+    "start": "pnpm --filter @civic-texture/web start",
+    "lint": "pnpm --filter @civic-texture/web lint",
+    "data:sample": "cd pipelines && uv run python scripts/build_sample.py",
+    "data:all": "cd pipelines && uv run python scripts/build_all.py"
+  },
+  "packageManager": "pnpm@11.6.0"
+}

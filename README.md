@@ -1,0 +1,147 @@
+# Civic Texture
+
+> See the hidden grain of local law, power, and representation.
+> *Who lives under the rules — and who writes them?*
+
+An interactive civic-data explorer that maps the **texture** of local government in the U.S. —
+ordinances, legal opacity, paternalism, enforcement discretion, housing restriction, public-order
+law — and compares it to who lives there, who votes there, and who holds power.
+
+The core question: **what do local laws reveal about how a place is actually governed, and how does
+that compare to its residents, voters, and rule-makers?**
+
+This is an MVP for exploration, journalism, and research. **It is not legal advice.** Classifier
+results are *text matches*, not enforceability determinations. See [docs/CAVEATS.md](docs/CAVEATS.md).
+
+---
+
+## What's real vs. mock (current build)
+
+| Layer | Source | Status |
+| --- | --- | --- |
+| Local-law text + LOCUS scores | **LOCUS-v1** (HuggingFace), real | ✅ real, sampled |
+| County geometry + FIPS | **us-atlas** TopoJSON (Census-derived) | ✅ real |
+| Theme classifiers (8 themes) | Keyword/regex weak labels | ✅ real |
+| Demographics, elections, representation | — | ⚠️ **synthetic placeholders** (Phase 3+), clearly flagged |
+
+The **Mismatch Score** (actual law texture vs. demographic/political expectation) is the centerpiece
+metric. Because its demographic inputs are mock in this build, treat mismatch as illustrative until
+real ACS/election ingestion is wired (`pipelines/.../ingest_acs.py`, `ingest_elections.py`).
+
+---
+
+## Quickstart
+
+### 1. Build the data
+
+```bash
+cd pipelines
+uv sync
+uv run python scripts/build_sample.py     # quickest path: HTTP rows-API sample, no big download
+```
+
+This writes the static assets the app reads:
+
+```
+apps/web/public/data/{counties.geojson, states.geojson, county_metrics.json,
+                      law_cards_sample.json, metadata.json}
+```
+
+**Recommended (full national coverage).** The HuggingFace rows API rate-limits hard, so the
+sample build only reaches ~65–100 counties. For the complete set, download the LOCUS parquet
+shards once and run the DuckDB build:
+
+```bash
+bash scripts/download_parquet.sh                      # ~1.77 GB → data/raw/locus/ (one-time)
+uv run python scripts/build_all.py                    # classifies every county-jurisdiction row
+# CT_PER_COUNTY=200 uv run python scripts/build_all.py   # cap rows/county for a faster run
+```
+
+**Coverage:** LOCUS provides *county-jurisdiction* law text for **~365 counties across 32 states**
+(concentrated in the Southeast + CA + WA). City-jurisdiction rows have no county mapping in LOCUS,
+so big city-coded counties (NYC, Cook/Chicago, Harris/Houston) are absent — a data-source gap, not
+a bug. Counties without data render as neutral "no data" on the map.
+
+### 2. Run the web app
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000  (or: pnpm --filter @civic-texture/web dev)
+```
+
+---
+
+## Using the explorer
+
+- **Map layer** selector recolors the choropleth (Law/Housing/Enforcement/Morality Texture, Opacity,
+  Paternalism, theme shares, Political Shift, Rule Without Voice, **Mismatch**).
+- **Hover** a county for a quick read; **click** to open the detail panel (mismatch hero, texture
+  profile, presidential trend, Rule Without Voice, demographics, top themes, flagged ordinance
+  snippets).
+- **Compare · Scatterplot** — pick any X/Y metrics or a preset; points colored by mismatch; click a
+  point to open the county.
+- **Law Search** — filter flagged ordinance snippets by theme chip or keyword (`ADU`, `curfew`,
+  `good moral character`, …).
+- Layer, selected county, and scatter axes are encoded in the URL for shareable links.
+
+---
+
+## Architecture
+
+```
+pipelines/   Python (uv) — LOCUS ingest, geometry decode, classifiers, metrics, exports
+apps/web/    Next.js (App Router) + TypeScript + MapLibre GL + Zustand, Tailwind v4 tokens
+data/        raw / interim / processed (gitignored); exports mirror to apps/web/public/data
+docs/        DATA_SOURCES, METRICS, CAVEATS
+```
+
+The web app is **fully client-rendered over static JSON** in `public/data` — no backend, no API keys.
+`pipelines/src/civic_texture/schemas.py` is the single source of truth for themes, the metric
+registry, and score weights; it's emitted to `metadata.json` and the frontend renders from there.
+
+See [docs/METRICS.md](docs/METRICS.md) for every score formula.
+
+---
+
+## Deployment
+
+Because everything is static + client-side, it deploys cleanly to either host.
+
+### Vercel (recommended — zero config)
+
+```bash
+# from repo root; the app lives in apps/web
+vercel --cwd apps/web
+# or in the dashboard: set Root Directory = apps/web, framework auto-detects Next.js
+```
+
+Commit `apps/web/public/data/*` (the generated exports are small) or run the pipeline in a build step.
+Build command `next build`, output handled by Vercel automatically.
+
+### Cloudflare Pages (static export)
+
+Uncomment `output: 'export'` in `apps/web/next.config.mjs`, then:
+
+```bash
+pnpm --filter @civic-texture/web build      # emits apps/web/out
+# Cloudflare Pages: Build command `pnpm --filter @civic-texture/web build`,
+# Build output directory `apps/web/out`
+```
+
+(The app uses no server-side rendering or route handlers, so static export is lossless. For SSR-on-CF
+instead, `@cloudflare/next-on-pages` also works.)
+
+---
+
+## Roadmap (spec phases)
+
+- ✅ **Phase 1–2** — app shell, MapLibre choropleth, LOCUS sample → real county metrics + law cards
+- ⏳ **Phase 3** — real ACS demographics + county presidential returns 2000–2024
+- ⏳ **Phase 4** — CVAP-based representation, refined Rule Without Voice
+- ⏳ **Phase 5** — polish: richer search, more sharable state, loading states
+
+## Principle
+
+This product never ranks people or communities. It ranks and compares **legal text, governing
+systems, representation structures, policy burdens, and the mismatch between residents and
+rule-makers**. Laws have texture. Power has texture. Civic life has texture. Make it visible.

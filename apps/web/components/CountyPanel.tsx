@@ -1,0 +1,301 @@
+"use client";
+
+import { useMemo } from "react";
+import type { AppData } from "@/lib/data";
+import type { CountyMetric, LawCard } from "@/lib/types";
+import { colorForValue, formatMetric, kfmt, POLITICAL_LABELS } from "@/lib/metrics";
+import { useStore } from "@/lib/store";
+import { C, FONT } from "@/lib/theme";
+
+const YEARS = [2000, 2004, 2008, 2012, 2016, 2020, 2024];
+
+export default function CountyPanel({ data }: { data: AppData }) {
+  const selectedFips = useStore((s) => s.selectedFips);
+  const rec = selectedFips ? data.metricsByFips.get(selectedFips) : null;
+
+  const themeLabels = useMemo(() => {
+    const m: Record<string, string> = {};
+    for (const t of data.meta.themes) m[t.key] = t.label;
+    return m;
+  }, [data.meta.themes]);
+
+  const cards = useMemo(() => {
+    if (!rec) return [];
+    return data.cards
+      .filter((c) => c.county_fips === rec.county_fips)
+      .sort((a, b) => b.confidence - a.confidence)
+      .slice(0, 4);
+  }, [data.cards, rec]);
+
+  const topThemes = useMemo(() => {
+    if (!rec) return [];
+    const arr = data.meta.themes
+      .map((t) => ({ key: t.key, label: t.label, share: (rec[`${t.key}_share`] as number) ?? 0 }))
+      .sort((a, b) => b.share - a.share)
+      .slice(0, 5);
+    return arr;
+  }, [data.meta.themes, rec]);
+
+  if (!rec) {
+    return (
+      <aside style={asideStyle}>
+        <div style={{ padding: 24, fontFamily: FONT.sans, fontSize: 13, color: C.muted }}>
+          Select a county on the map to see its civic texture.
+        </div>
+      </aside>
+    );
+  }
+
+  const mm = rec.mismatch_score;
+  const mmColor = colorForValue(data.metrics, "mismatch_score", mm);
+  const mmBg = mm > 5 ? "#fbeef3" : mm < -5 ? "#e9f4f1" : "#f1f2f7";
+  const mmDesc =
+    mm > 5
+      ? "More legal texture than its demographics & politics predict"
+      : mm < -5
+        ? "Less legal texture than its demographics & politics predict"
+        : "About as much texture as its demographics predict";
+
+  const dem24 = rec.dem_margin_2024;
+  const trendColor = dem24 > 8 ? C.blue : dem24 < -8 ? C.red : "#7a7f9c";
+  const maxThemeShare = Math.max(0.0001, ...topThemes.map((t) => t.share));
+
+  return (
+    <aside style={asideStyle} className="scroll-thin">
+      <div style={{ padding: "22px 22px 30px" }}>
+        <div>
+          <div style={{ fontFamily: FONT.display, fontSize: 21, fontWeight: 700, color: C.navy, lineHeight: 1.15 }}>
+            {rec.county_name}
+          </div>
+          <div style={{ fontFamily: FONT.mono, fontSize: 11, color: C.muted, marginTop: 4 }}>
+            {rec.state} · FIPS {rec.county_fips} · {rec.law_count} law chunks (sampled)
+          </div>
+        </div>
+
+        {/* mismatch hero */}
+        <div style={{ marginTop: 16, background: mmBg, borderRadius: 12, padding: "16px 18px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{ fontFamily: FONT.display, fontSize: 44, lineHeight: 1, fontWeight: 700, color: mmColor }}>
+              {formatMetric("mismatch_score", mm)}
+            </div>
+            <div>
+              <div style={{ fontFamily: FONT.display, fontSize: 11, fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase", color: mmColor }}>
+                Mismatch Score
+              </div>
+              <div style={{ fontFamily: FONT.sans, fontSize: 12, color: C.inkSoft, marginTop: 2, maxWidth: 230 }}>{mmDesc}</div>
+            </div>
+          </div>
+          <div style={{ fontFamily: FONT.sans, fontSize: 11, color: C.muted, marginTop: 10 }}>
+            Actual law texture minus what demographics &amp; politics predict (percentile residual).
+          </div>
+        </div>
+
+        {/* texture bars */}
+        <Section title="Legal texture profile">
+          <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+            {[
+              ["Law texture", rec.law_texture_score],
+              ["Housing", rec.housing_texture_score],
+              ["Enforcement", rec.enforcement_texture_score],
+              ["Morality / vice", rec.morality_texture_score],
+            ].map(([label, val]) => (
+              <div key={label as string} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontFamily: FONT.sans, fontSize: 12, color: C.inkSoft, width: 96 }}>{label}</span>
+                <div style={{ flex: 1, height: 7, background: "#eceef3", borderRadius: 4 }}>
+                  <div style={{ width: `${val as number}%`, height: "100%", background: C.purple, borderRadius: 4 }} />
+                </div>
+                <span style={{ fontFamily: FONT.display, fontSize: 12, fontWeight: 600, color: C.navy, width: 24, textAlign: "right" }}>
+                  {Math.round(val as number)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        {/* political trend */}
+        <Section
+          title="Presidential trend 2000–2024"
+          aside={
+            <span style={{ fontFamily: FONT.sans, fontSize: 11, fontWeight: 600, color: trendColor }}>
+              {POLITICAL_LABELS[rec.political_shift_label] ?? rec.political_shift_label}
+            </span>
+          }
+        >
+          <Sparkbars rec={rec} />
+          <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 4 }}>
+            Bars show Democratic two-party vote share each cycle. <em>(synthetic in this build)</em>
+          </div>
+        </Section>
+
+        {/* representation */}
+        <div style={{ marginTop: 22, border: `1px solid ${C.purpleSoft}`, borderRadius: 12, padding: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <span style={{ fontFamily: FONT.display, fontSize: 12, fontWeight: 600, color: C.purple }}>Rule Without Voice</span>
+            <span style={{ fontFamily: FONT.display, fontSize: 22, fontWeight: 700, color: C.purple }}>
+              {Math.round(rec.rule_without_voice_score)}
+            </span>
+          </div>
+          <div style={{ height: 7, background: C.purpleSoft, borderRadius: 4, marginTop: 8 }}>
+            <div style={{ width: `${rec.rule_without_voice_score}%`, height: "100%", background: C.purple, borderRadius: 4 }} />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 12 }}>
+            <KV k="Governed-vs-voting gap" v={formatMetric("governed_vs_voting_gap", rec.governed_vs_voting_gap)} />
+            <KV k="Renter share" v={formatMetric("renter_share", rec.renter_share)} />
+            <KV k="Enforcement texture" v={Math.round(rec.enforcement_texture_score)} />
+          </div>
+          <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 10, lineHeight: 1.45 }}>
+            Representation gap, not a judgment of residents. Mock demographic &amp; election inputs in this build.
+          </div>
+        </div>
+
+        {/* demographics */}
+        <Section title="Who lives here">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, background: "#eceef3", borderRadius: 9, overflow: "hidden" }}>
+            {(
+              [
+                ["Population", kfmt(rec.population)],
+                ["Median income", "$" + kfmt(rec.median_income)],
+                ["Poverty", formatMetric("poverty_rate", rec.poverty_rate)],
+                ["College", formatMetric("college_attainment_rate", rec.college_attainment_rate)],
+                ["Renters", formatMetric("renter_share", rec.renter_share)],
+                ["Median home", "$" + kfmt(rec.median_home_value)],
+              ] as [string, string][]
+            ).map(([k, v]) => (
+              <div key={k} style={{ background: "#fff", padding: "10px 12px" }}>
+                <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.04em", textTransform: "uppercase", color: "#9298b4" }}>{k}</div>
+                <div style={{ fontFamily: FONT.display, fontSize: 15, fontWeight: 600, color: C.navy, marginTop: 2 }}>{v}</div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        {/* top themes */}
+        <Section title="Top law themes">
+          <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+            {topThemes.map((t) => (
+              <div key={t.key} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontFamily: FONT.sans, fontSize: 11, color: C.inkSoft, width: 120 }}>{t.label}</span>
+                <div style={{ flex: 1, height: 6, background: "#f0eef8", borderRadius: 3 }}>
+                  <div style={{ width: `${Math.round((t.share / maxThemeShare) * 100)}%`, height: "100%", background: C.purpleMid, borderRadius: 3 }} />
+                </div>
+                <span style={{ fontFamily: FONT.mono, fontSize: 10, color: C.muted, width: 34, textAlign: "right" }}>
+                  {Math.round(t.share * 100)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        {/* flagged laws */}
+        <Section title="Flagged ordinance snippets">
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {cards.length === 0 && (
+              <div style={{ fontFamily: FONT.sans, fontSize: 12, color: C.muted }}>No theme-flagged snippets in the sample for this county.</div>
+            )}
+            {cards.map((card) => (
+              <FlaggedCard key={card.law_id} card={card} themeLabels={themeLabels} />
+            ))}
+          </div>
+        </Section>
+      </div>
+    </aside>
+  );
+}
+
+const asideStyle: React.CSSProperties = {
+  flex: "none",
+  width: 420,
+  background: C.surface,
+  borderLeft: `1px solid ${C.line}`,
+  overflowY: "auto",
+};
+
+function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div style={{ marginTop: 22 }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
+        <span style={{ fontFamily: FONT.display, fontSize: 12, fontWeight: 600, color: C.navy }}>{title}</span>
+        {aside}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function KV({ k, v }: { k: string; v: React.ReactNode }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", fontFamily: FONT.sans, fontSize: 12, color: C.inkSoft }}>
+      <span>{k}</span>
+      <span style={{ color: C.navy, fontWeight: 500 }}>{v}</span>
+    </div>
+  );
+}
+
+function Sparkbars({ rec }: { rec: CountyMetric }) {
+  const bars = YEARS.map((y) => {
+    const margin = (rec[`dem_margin_${y}`] as number) ?? 0;
+    const share = Math.max(28, Math.min(72, 50 + margin / 2));
+    const h = ((share - 30) / 40) * 48 + 6;
+    return { year: y, h, color: share >= 50 ? C.blue : C.red };
+  });
+  return (
+    <>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 5, height: 56 }}>
+        {bars.map((b) => (
+          <div key={b.year} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
+            <div style={{ width: "100%", height: `${b.h}px`, background: b.color, borderRadius: "3px 3px 0 0" }} />
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 5, marginTop: 4 }}>
+        {bars.map((b) => (
+          <span key={b.year} style={{ flex: 1, textAlign: "center", fontFamily: FONT.mono, fontSize: 8, color: C.faint }}>
+            {b.year}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function FlaggedCard({ card, themeLabels }: { card: LawCard; themeLabels: Record<string, string> }) {
+  const z = (v: number | null) => (v === null || v === undefined ? "—" : v.toFixed(2));
+  return (
+    <div style={{ border: `1px solid ${C.line2}`, borderRadius: 10, padding: 13 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+        {card.themes.slice(0, 2).map((t) => (
+          <span key={t} style={{ fontFamily: FONT.display, fontSize: 10, fontWeight: 600, color: C.magenta, background: C.magentaSoft, padding: "2px 9px", borderRadius: 20 }}>
+            {themeLabels[t] ?? t}
+          </span>
+        ))}
+        <span style={{ fontFamily: FONT.mono, fontSize: 10, color: "#9298b4" }}>conf {card.confidence.toFixed(2)}</span>
+      </div>
+      {card.header && (
+        <div style={{ fontFamily: FONT.display, fontSize: 11, fontWeight: 600, color: C.inkSoft, marginBottom: 5 }}>{card.header}</div>
+      )}
+      <div style={{ fontFamily: FONT.sans, fontSize: 13, lineHeight: 1.55, color: "#3c4054" }}>{card.excerpt}</div>
+      <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 9 }}>
+        {card.matched_terms.slice(0, 4).map((m) => (
+          <span key={m} style={{ fontFamily: FONT.mono, fontSize: 9, color: C.slate, background: "#f1f2f7", padding: "2px 7px", borderRadius: 4 }}>
+            {m}
+          </span>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 14, marginTop: 10, paddingTop: 9, borderTop: `1px solid ${C.lineSoft}` }}>
+        <ZStat label="opacity" v={z(card.opacity)} />
+        <ZStat label="discretion" v={z(card.enforcement_discretion)} />
+        <ZStat label="paternalism" v={z(card.paternalism)} />
+      </div>
+      <div style={{ fontFamily: FONT.sans, fontSize: 10, color: C.faint, marginTop: 8 }}>Text match · not a finding of enforceability.</div>
+    </div>
+  );
+}
+
+function ZStat({ label, v }: { label: string; v: string }) {
+  return (
+    <div>
+      <span style={{ fontFamily: FONT.mono, fontSize: 9, color: "#9298b4" }}>{label} </span>
+      <span style={{ fontFamily: FONT.display, fontSize: 11, fontWeight: 600, color: C.navy }}>{v}</span>
+    </div>
+  );
+}
