@@ -14,6 +14,36 @@ from . import config
 from .schemas import STATE_FIPS_TO_ABBR
 
 
+CITY_CROSSWALK_URL = "https://raw.githubusercontent.com/kelvins/US-Cities-Database/main/csv/us_cities.csv"
+
+
+def _norm_city(name: str) -> str:
+    """Normalize a city name/slug for matching (LOCUS slugs ↔ crosswalk names)."""
+    s = name.lower().replace("saint", "st")
+    s = re.sub(r"[^a-z0-9]", "", s)
+    s = re.sub(r"(city|town|village)$", "", s) if len(s) > 6 else s  # strip trailing type
+    return s
+
+
+def load_city_crosswalk() -> dict[tuple[str, str], str]:
+    """Return {(state_abbr, norm_city): county_name} from the kelvins US cities CSV (cached)."""
+    import csv
+
+    dest = config.RAW / "us_cities.csv"
+    if not (dest.exists() and dest.stat().st_size > 100_000):
+        print(f"  downloading {CITY_CROSSWALK_URL}")
+        with httpx.Client(follow_redirects=True, timeout=60) as c:
+            r = c.get(CITY_CROSSWALK_URL)
+            r.raise_for_status()
+            dest.write_bytes(r.content)
+    xw: dict[tuple[str, str], str] = {}
+    with open(dest, newline="") as f:
+        for row in csv.DictReader(f):
+            key = (row["STATE_CODE"].lower(), _norm_city(row["CITY"]))
+            xw.setdefault(key, row["COUNTY"])
+    return xw
+
+
 def _download(url: str, dest_name: str) -> dict:
     dest = config.RAW / dest_name
     if dest.exists() and dest.stat().st_size > 1000:
@@ -129,26 +159,37 @@ def build_geo(decimals: int = 4) -> dict:
     }
 
 
-def make_resolver(crosswalk: dict, by_state: dict):
-    """Return resolve(state_abbr, county_slug) -> fips | None, with substring fallback."""
-    cache: dict[tuple[str, str], str | None] = {}
+def make_resolver(crosswalk: dict, by_state: dict, city_xwalk: dict | None = None):
+    """Return resolve(state, county_slug, city_slug) -> fips | None.
 
-    def resolve(state: str, county_slug: str | None) -> str | None:
-        if not county_slug:
-            return None
-        st = state.lower()
-        key = (st, county_slug)
-        if key in cache:
-            return cache[key]
+    County rows resolve by county name (with a consolidated-government substring fallback). City
+    rows (county_slug missing) resolve via the city→county crosswalk → county name → FIPS.
+    """
+    cache: dict[tuple[str, str, str], str | None] = {}
+
+    def _county_to_fips(st: str, county_slug: str) -> str | None:
         norm = normalize_county(county_slug)
         fips = crosswalk.get((st, norm))
-        if fips is None:
-            # Consolidated-government fallback: longest county name that is a substring.
+        if fips is None:  # consolidated-government fallback: longest county name that is a substring
             best, best_len = None, 0
             for cand_norm, cand_fips in by_state.get(st, []):
                 if cand_norm and cand_norm in norm and len(cand_norm) > best_len:
                     best, best_len = cand_fips, len(cand_norm)
             fips = best
+        return fips
+
+    def resolve(state: str, county_slug: str | None, city_slug: str | None = None) -> str | None:
+        st = state.lower()
+        key = (st, county_slug or "", city_slug or "")
+        if key in cache:
+            return cache[key]
+        fips = None
+        if county_slug:
+            fips = _county_to_fips(st, county_slug)
+        elif city_slug and city_xwalk is not None:
+            county_name = city_xwalk.get((st, _norm_city(city_slug)))
+            if county_name:
+                fips = _county_to_fips(st, county_name)
         cache[key] = fips
         return fips
 

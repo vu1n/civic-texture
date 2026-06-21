@@ -14,7 +14,7 @@ import time
 from civic_texture.build_metrics import aggregate, build_county_metrics
 from civic_texture.config import SampleConfig
 from civic_texture.export_frontend import export_all
-from civic_texture.ingest_geo import build_geo, make_resolver
+from civic_texture.ingest_geo import build_geo, load_city_crosswalk, make_resolver
 from civic_texture.ingest_locus import iter_full
 
 
@@ -24,9 +24,9 @@ def main() -> None:
     per_county = int(os.environ.get("CT_PER_COUNTY", 200))  # 0 = every county row
     print(f"Civic Texture — FULL build (parquet via DuckDB, <= {per_county or '∞'} rows/county)")
 
-    print("[1/5] geometry + FIPS crosswalk")
+    print("[1/5] geometry + FIPS + city→county crosswalk")
     geo = build_geo(decimals=cfg.coord_decimals)
-    resolve = make_resolver(geo["crosswalk"], geo["by_state"])
+    resolve = make_resolver(geo["crosswalk"], geo["by_state"], load_city_crosswalk())
 
     print("[2/5] read parquet + classify + aggregate (this takes a while)")
     seen = 0

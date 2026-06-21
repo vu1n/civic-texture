@@ -1,7 +1,7 @@
 {
   "name": "Civic Texture",
   "tagline": "See the hidden grain of local law, power, and representation.",
-  "build_time": "2026-06-21T04:26:28.827476+00:00",
+  "build_time": "2026-06-21T05:05:11.997734+00:00",
   "generated_with": "build_all",
   "metrics_source": "full",
   "mock": {
@@ -10,11 +10,11 @@
     "power": false
   },
   "counts": {
-    "law_chunks_sampled": 410630,
+    "law_chunks_sampled": 456031,
     "counties_total": 3142,
-    "counties_with_data": 365,
-    "law_cards": 2190,
-    "unmatched_county_rows": 11251
+    "counties_with_data": 2089,
+    "law_cards": 12534,
+    "unmatched_county_rows": 27404
   },
   "themes": [
     {
@@ -278,84 +278,84 @@
     "law_texture_score": {
       "kind": "score",
       "domain": [
-        4.6,
-        98.0
+        5.6,
+        97.0
       ],
       "stops": [
-        4.6,
-        25.26,
-        37.4,
-        50.2,
-        63.6,
-        73.82,
-        98.0
+        5.6,
+        28.5,
+        37.5,
+        49.1,
+        61.4,
+        74.32,
+        97.0
       ],
       "diverging": false
     },
     "housing_texture_score": {
       "kind": "score",
       "domain": [
-        7.4,
-        87.3
+        6.4,
+        93.2
       ],
       "stops": [
-        7.4,
-        25.14,
-        37.5,
-        51.3,
-        62.4,
-        71.58,
-        87.3
+        6.4,
+        24.28,
+        35.8,
+        50.3,
+        64.3,
+        75.12,
+        93.2
       ],
       "diverging": false
     },
     "enforcement_texture_score": {
       "kind": "score",
       "domain": [
-        5.4,
-        93.5
+        5.1,
+        93.6
       ],
       "stops": [
-        5.4,
-        26.14,
-        35.5,
-        49.0,
-        65.1,
-        75.46,
-        93.5
+        5.1,
+        22.78,
+        33.7,
+        49.9,
+        66.7,
+        77.9,
+        93.6
       ],
       "diverging": false
     },
     "morality_texture_score": {
       "kind": "score",
       "domain": [
-        2.9,
-        99.4
+        4.3,
+        98.3
       ],
       "stops": [
-        2.9,
-        25.74,
-        36.8,
-        49.5,
-        63.3,
-        74.26,
-        99.4
+        4.3,
+        23.36,
+        34.5,
+        49.3,
+        65.4,
+        77.2,
+        98.3
       ],
       "diverging": false
     },
     "mean_opacity": {
       "kind": "mean",
       "domain": [
-        -0.3953,
+        -0.7628,
         0.8777
       ],
       "stops": [
-        -0.3953,
-        -0.0832,
-        0.051,
-        0.1749,
-        0.2948,
-        0.437,
+        -0.7628,
+        -0.3145,
+        -0.1678,
+        -0.0216,
+        0.1301,
+        0.2652,
         0.8777
       ],
       "diverging": false
@@ -363,34 +363,34 @@
     "mean_paternalism": {
       "kind": "mean",
       "domain": [
-        -0.9095,
-        0.1731
+        -0.8835,
+        0.6272
       ],
       "stops": [
-        -0.9095,
-        -0.3072,
-        -0.2396,
-        -0.1672,
-        -0.0833,
-        0.0033,
-        0.1731
+        -0.8835,
+        -0.2253,
+        -0.138,
+        -0.0416,
+        0.0554,
+        0.1503,
+        0.6272
       ],
       "diverging": false
     },
     "mean_enforcement_discretion": {
       "kind": "mean",
       "domain": [
-        -1.2286,
-        0.3736
+        -1.2313,
+        0.7806
       ],
       "stops": [
-        -1.2286,
-        -0.3689,
-        -0.2788,
-        -0.1811,
-        -0.0782,
-        -0.0025,
-        0.3736
+        -1.2313,
+        -0.2731,
+        -0.1633,
+        -0.062,
+        0.0519,
+        0.1651,
+        0.7806
       ],
       "diverging": false
     },
@@ -398,33 +398,33 @@
       "kind": "share",
       "domain": [
         0.0,
-        0.1667
+        0.2927
       ],
       "stops": [
         0.0,
-        0.033,
-        0.044,
-        0.0568,
-        0.0714,
-        0.0875,
-        0.1667
+        0.0486,
+        0.0679,
+        0.0909,
+        0.119,
+        0.1479,
+        0.2927
       ],
       "diverging": false
     },
     "zoning_share": {
       "kind": "share",
       "domain": [
-        0.0159,
-        0.6252
+        0.0,
+        0.6697
       ],
       "stops": [
-        0.0159,
-        0.0802,
-        0.1324,
-        0.2024,
-        0.2771,
-        0.3337,
-        0.6252
+        0.0,
+        0.051,
+        0.0876,
+        0.1373,
+        0.1961,
+        0.2561,
+        0.6697
       ],
       "diverging": false
     },
@@ -432,16 +432,16 @@
       "kind": "share",
       "domain": [
         0.0,
-        0.1265
+        0.255
       ],
       "stops": [
         0.0,
-        0.0024,
-        0.0066,
-        0.0122,
-        0.0202,
-        0.0333,
-        0.1265
+        0.006,
+        0.0121,
+        0.0228,
+        0.039,
+        0.0614,
+        0.255
       ],
       "diverging": false
     },
@@ -459,16 +459,16 @@
     "dem_margin_2024": {
       "kind": "margin",
       "domain": [
-        -83.9,
+        -88.2,
         75.2
       ],
       "stops": [
-        -83.9,
-        -60.46,
-        -44.5,
-        -25.8,
-        -6.1,
-        17.82,
+        -88.2,
+        -65.4,
+        -54.0,
+        -36.5,
+        -14.1,
+        10.82,
         75.2
       ],
       "diverging": true
@@ -476,34 +476,34 @@
     "rule_without_voice_score": {
       "kind": "score",
       "domain": [
-        4.2,
-        91.9
+        9.1,
+        96.0
       ],
       "stops": [
-        4.2,
-        28.28,
-        37.3,
-        49.0,
+        9.1,
+        30.08,
+        38.1,
+        49.8,
         61.4,
-        73.4,
-        91.9
+        71.2,
+        96.0
       ],
       "diverging": false
     },
     "mismatch_score": {
       "kind": "margin",
       "domain": [
-        -46.7,
-        44.6
+        -45.2,
+        50.8
       ],
       "stops": [
-        -46.7,
-        -20.86,
-        -11.7,
-        0.5,
-        11.0,
-        19.2,
-        44.6
+        -45.2,
+        -20.42,
+        -11.6,
+        -0.6,
+        10.7,
+        20.92,
+        50.8
       ],
       "diverging": true
     }
@@ -631,9 +631,9 @@
     }
   },
   "mismatch_model": {
-    "n": 365,
+    "n": 2089,
     "n_features": 36,
-    "ridge": 150.0,
+    "ridge": 30.0,
     "features": [
       "log_density",
       "log_population",
@@ -674,179 +674,179 @@
     ],
     "targets": {
       "law_texture_score": {
-        "r2_insample": 0.241,
-        "r2_cv5": 0.16,
-        "r2_loso": 0.07,
-        "rmse": 16.13,
+        "r2_insample": 0.128,
+        "r2_cv5": 0.091,
+        "r2_loso": -0.025,
+        "rmse": 15.84,
         "coefficients": {
-          "log_density": 1.72,
-          "log_population": 1.62,
-          "latitude": -2.02,
-          "land_area_sqmi": -0.43,
-          "median_home_value": -0.38,
-          "median_income": 0.89,
-          "rent_burden": 1.16,
-          "poverty_rate": -0.76,
-          "college_attainment_rate": 0.43,
-          "renter_share": -0.76,
-          "gini_index": -0.53,
-          "foreign_born_share": 0.39,
-          "over_65_share": 0.55,
-          "diversity_index": -0.06,
-          "hispanic_share": 1.12,
-          "black_share": -0.21,
-          "born_in_state_share": 0.18,
-          "mover_rate": -0.1,
-          "inmig_diff_state_share": -0.81,
-          "edu_sorting": -0.23,
-          "ind_public_admin_share": 0.14,
-          "ind_tourism_share": 0.53,
-          "ind_ag_mining_share": -0.68,
-          "ind_fire_share": 0.91,
-          "ind_manufacturing_share": -1.21,
-          "single_family_share": 0.9,
-          "multifamily_share": 0.25,
-          "dem_margin_2024": -1.2,
-          "dem_margin_change_2012_2024": 0.62,
-          "vote_volatility": 0.46,
-          "lean_vs_state": 0.56,
-          "control_state": 1.43,
-          "cannabis_rec": -0.96,
-          "region_south": 0.21,
-          "region_west": -0.88,
-          "region_midwest": 1.67
+          "log_density": 1.62,
+          "log_population": 2.21,
+          "latitude": -0.27,
+          "land_area_sqmi": 0.19,
+          "median_home_value": -0.18,
+          "median_income": -0.53,
+          "rent_burden": -0.43,
+          "poverty_rate": -1.25,
+          "college_attainment_rate": -0.5,
+          "renter_share": -0.04,
+          "gini_index": 0.07,
+          "foreign_born_share": -0.34,
+          "over_65_share": 0.37,
+          "diversity_index": -0.17,
+          "hispanic_share": 0.45,
+          "black_share": 0.38,
+          "born_in_state_share": 0.19,
+          "mover_rate": -0.98,
+          "inmig_diff_state_share": 0.78,
+          "edu_sorting": -0.67,
+          "ind_public_admin_share": -0.64,
+          "ind_tourism_share": 0.64,
+          "ind_ag_mining_share": -0.98,
+          "ind_fire_share": -0.3,
+          "ind_manufacturing_share": -1.07,
+          "single_family_share": 0.19,
+          "multifamily_share": 0.71,
+          "dem_margin_2024": -5.49,
+          "dem_margin_change_2012_2024": 0.21,
+          "vote_volatility": 0.58,
+          "lean_vs_state": 3.82,
+          "control_state": 1.21,
+          "cannabis_rec": 2.08,
+          "region_south": -4.97,
+          "region_west": -3.79,
+          "region_midwest": -2.24
         }
       },
       "housing_texture_score": {
-        "r2_insample": 0.246,
-        "r2_cv5": 0.162,
-        "r2_loso": 0.02,
-        "rmse": 14.63,
+        "r2_insample": 0.184,
+        "r2_cv5": 0.159,
+        "r2_loso": 0.04,
+        "rmse": 16.94,
         "coefficients": {
-          "log_density": 0.73,
-          "log_population": 1.14,
-          "latitude": -2.16,
-          "land_area_sqmi": 0.55,
-          "median_home_value": 0.29,
-          "median_income": 0.6,
-          "rent_burden": 0.69,
-          "poverty_rate": -1.83,
-          "college_attainment_rate": 0.07,
-          "renter_share": -0.59,
-          "gini_index": -0.59,
-          "foreign_born_share": -0.05,
-          "over_65_share": 1.05,
-          "diversity_index": -0.41,
-          "hispanic_share": 1.47,
-          "black_share": -0.13,
-          "born_in_state_share": -0.02,
-          "mover_rate": 0.02,
-          "inmig_diff_state_share": -1.11,
-          "edu_sorting": -0.14,
-          "ind_public_admin_share": 0.01,
-          "ind_tourism_share": -0.29,
-          "ind_ag_mining_share": -1.14,
-          "ind_fire_share": 0.77,
-          "ind_manufacturing_share": -0.71,
-          "single_family_share": 1.02,
-          "multifamily_share": -0.08,
-          "dem_margin_2024": -0.65,
-          "dem_margin_change_2012_2024": 0.51,
-          "vote_volatility": -0.53,
-          "lean_vs_state": 0.95,
-          "control_state": 1.7,
-          "cannabis_rec": 0.21,
-          "region_south": 0.94,
-          "region_west": -0.92,
-          "region_midwest": 1.29
+          "log_density": 1.18,
+          "log_population": 1.77,
+          "latitude": -0.76,
+          "land_area_sqmi": 0.56,
+          "median_home_value": 0.63,
+          "median_income": 1.48,
+          "rent_burden": 1.57,
+          "poverty_rate": -2.06,
+          "college_attainment_rate": -2.08,
+          "renter_share": -1.52,
+          "gini_index": -0.58,
+          "foreign_born_share": -1.13,
+          "over_65_share": 1.25,
+          "diversity_index": -0.06,
+          "hispanic_share": 1.4,
+          "black_share": 1.74,
+          "born_in_state_share": 0.39,
+          "mover_rate": -0.16,
+          "inmig_diff_state_share": 0.4,
+          "edu_sorting": -0.31,
+          "ind_public_admin_share": -1.06,
+          "ind_tourism_share": 0.9,
+          "ind_ag_mining_share": -3.27,
+          "ind_fire_share": -0.7,
+          "ind_manufacturing_share": -1.1,
+          "single_family_share": -1.19,
+          "multifamily_share": 0.6,
+          "dem_margin_2024": 1.02,
+          "dem_margin_change_2012_2024": 1.58,
+          "vote_volatility": 0.2,
+          "lean_vs_state": -1.62,
+          "control_state": 0.1,
+          "cannabis_rec": 1.96,
+          "region_south": 0.27,
+          "region_west": 0.17,
+          "region_midwest": 0.42
         }
       },
       "enforcement_texture_score": {
-        "r2_insample": 0.152,
-        "r2_cv5": 0.063,
-        "r2_loso": -0.044,
-        "rmse": 17.48,
+        "r2_insample": 0.159,
+        "r2_cv5": 0.128,
+        "r2_loso": -0.009,
+        "rmse": 18.67,
         "coefficients": {
-          "log_density": 1.54,
-          "log_population": 1.18,
-          "latitude": -1.35,
-          "land_area_sqmi": -0.81,
-          "median_home_value": -0.45,
-          "median_income": 0.6,
-          "rent_burden": 0.92,
-          "poverty_rate": -0.18,
-          "college_attainment_rate": 0.26,
-          "renter_share": -0.78,
-          "gini_index": -0.33,
-          "foreign_born_share": 0.38,
-          "over_65_share": 0.57,
-          "diversity_index": -0.21,
-          "hispanic_share": 0.35,
-          "black_share": -0.3,
-          "born_in_state_share": 0.84,
-          "mover_rate": -0.09,
-          "inmig_diff_state_share": -0.1,
-          "edu_sorting": -0.31,
-          "ind_public_admin_share": 0.16,
-          "ind_tourism_share": 0.83,
-          "ind_ag_mining_share": -0.23,
-          "ind_fire_share": 0.92,
-          "ind_manufacturing_share": -1.22,
-          "single_family_share": 0.89,
-          "multifamily_share": 0.5,
-          "dem_margin_2024": -1.49,
-          "dem_margin_change_2012_2024": -0.09,
-          "vote_volatility": 0.87,
-          "lean_vs_state": 0.1,
-          "control_state": 1.92,
-          "cannabis_rec": -0.82,
-          "region_south": -0.39,
-          "region_west": -0.45,
-          "region_midwest": 1.62
+          "log_density": 1.2,
+          "log_population": 1.29,
+          "latitude": 0.53,
+          "land_area_sqmi": -0.44,
+          "median_home_value": -0.87,
+          "median_income": -1.97,
+          "rent_burden": -1.05,
+          "poverty_rate": -0.92,
+          "college_attainment_rate": 0.53,
+          "renter_share": -0.01,
+          "gini_index": 0.3,
+          "foreign_born_share": 0.75,
+          "over_65_share": 0.14,
+          "diversity_index": -0.6,
+          "hispanic_share": -0.41,
+          "black_share": -0.74,
+          "born_in_state_share": 0.72,
+          "mover_rate": -1.4,
+          "inmig_diff_state_share": 1.11,
+          "edu_sorting": -0.81,
+          "ind_public_admin_share": -0.23,
+          "ind_tourism_share": 0.59,
+          "ind_ag_mining_share": 0.62,
+          "ind_fire_share": -0.32,
+          "ind_manufacturing_share": -0.62,
+          "single_family_share": 1.16,
+          "multifamily_share": 0.79,
+          "dem_margin_2024": -7.82,
+          "dem_margin_change_2012_2024": -0.55,
+          "vote_volatility": 0.71,
+          "lean_vs_state": 5.93,
+          "control_state": 2.0,
+          "cannabis_rec": 2.25,
+          "region_south": -6.8,
+          "region_west": -5.11,
+          "region_midwest": -4.32
         }
       },
       "morality_texture_score": {
-        "r2_insample": 0.212,
-        "r2_cv5": 0.125,
-        "r2_loso": -0.107,
-        "rmse": 16.84,
+        "r2_insample": 0.238,
+        "r2_cv5": 0.208,
+        "r2_loso": 0.026,
+        "rmse": 17.68,
         "coefficients": {
-          "log_density": 0.84,
-          "log_population": 0.61,
-          "latitude": -0.85,
-          "land_area_sqmi": -0.5,
-          "median_home_value": -0.51,
-          "median_income": 0.41,
-          "rent_burden": 0.69,
-          "poverty_rate": -0.28,
-          "college_attainment_rate": -0.26,
-          "renter_share": 0.06,
-          "gini_index": -0.73,
-          "foreign_born_share": -0.12,
-          "over_65_share": -0.52,
-          "diversity_index": 0.69,
-          "hispanic_share": 0.81,
-          "black_share": 0.27,
-          "born_in_state_share": 0.4,
-          "mover_rate": -0.36,
-          "inmig_diff_state_share": -0.92,
-          "edu_sorting": -0.28,
-          "ind_public_admin_share": 0.26,
-          "ind_tourism_share": 0.41,
-          "ind_ag_mining_share": -0.1,
-          "ind_fire_share": 1.14,
-          "ind_manufacturing_share": -0.85,
-          "single_family_share": -0.21,
-          "multifamily_share": -0.05,
-          "dem_margin_2024": -1.58,
-          "dem_margin_change_2012_2024": 1.59,
-          "vote_volatility": 0.76,
-          "lean_vs_state": 0.51,
-          "control_state": -2.5,
-          "cannabis_rec": -1.81,
-          "region_south": -2.65,
-          "region_west": 2.4,
-          "region_midwest": 1.44
+          "log_density": 0.07,
+          "log_population": 0.57,
+          "latitude": 0.24,
+          "land_area_sqmi": -0.16,
+          "median_home_value": -1.31,
+          "median_income": -1.01,
+          "rent_burden": -1.59,
+          "poverty_rate": -0.42,
+          "college_attainment_rate": -0.25,
+          "renter_share": 0.61,
+          "gini_index": 0.28,
+          "foreign_born_share": -0.58,
+          "over_65_share": -0.68,
+          "diversity_index": 0.57,
+          "hispanic_share": -0.75,
+          "black_share": 0.15,
+          "born_in_state_share": -0.57,
+          "mover_rate": -2.09,
+          "inmig_diff_state_share": 1.2,
+          "edu_sorting": -1.04,
+          "ind_public_admin_share": -0.72,
+          "ind_tourism_share": -0.18,
+          "ind_ag_mining_share": 0.56,
+          "ind_fire_share": 0.08,
+          "ind_manufacturing_share": -1.85,
+          "single_family_share": 0.2,
+          "multifamily_share": 0.64,
+          "dem_margin_2024": -7.51,
+          "dem_margin_change_2012_2024": -0.48,
+          "vote_volatility": 0.46,
+          "lean_vs_state": 6.39,
+          "control_state": 0.0,
+          "cannabis_rec": 2.11,
+          "region_south": -7.22,
+          "region_west": -1.73,
+          "region_midwest": 0.58
         }
       }
     }

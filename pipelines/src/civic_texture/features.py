@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import statistics
+from collections import defaultdict
 
 # Census region / division by USPS abbrev (uppercase, matching record["state"]).
 _REGION = {
@@ -55,6 +56,30 @@ def _geom_area_centroid(geom: dict) -> tuple[float, float, float]:
             sy += y
             sn += 1
     return area, (sx / sn if sn else 0.0), (sy / sn if sn else 0.0)
+
+
+def _adjacency(counties_geojson: dict) -> dict[str, set[str]]:
+    """County adjacency from shared boundary vertices (us-atlas topology → identical coords)."""
+    pt2c: dict[tuple, set] = defaultdict(set)
+    for f in counties_geojson["features"]:
+        fips = str(f["properties"]["county_fips"])
+        g = f.get("geometry")
+        if not g:
+            continue
+        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+        pts = {(round(x, 3), round(y, 3)) for poly in polys for ring in poly for x, y in ring}
+        for p in pts:
+            pt2c[p].add(fips)
+    adj: dict[str, set[str]] = defaultdict(set)
+    for cs in pt2c.values():
+        if len(cs) < 2:
+            continue
+        cs = list(cs)
+        for i in range(len(cs)):
+            for j in range(i + 1, len(cs)):
+                adj[cs[i]].add(cs[j])
+                adj[cs[j]].add(cs[i])
+    return adj
 
 
 def add_features(records: list[dict], counties_geojson: dict, elections: dict | None) -> None:
@@ -110,3 +135,23 @@ def add_features(records: list[dict], counties_geojson: dict, elections: dict | 
         rec["lean_vs_state"] = round(m24 - state_mean.get(rec["state"], m24), 2) if m24 is not None else None
         erec = (elections or {}).get(rec["county_fips"], {})
         rec["third_party_share_2024"] = erec.get("third_party_share_2024")
+
+    # --- cross-state border discontinuity (adjacency from polygons) ---
+    adj = _adjacency(counties_geojson)
+    for rec in records:
+        fips = rec["county_fips"]
+        neighbors = adj.get(fips, set())
+        cross = [by_fips[n] for n in neighbors
+                 if n[:2] != fips[:2] and n in by_fips and isinstance(by_fips[n].get("law_texture_score"), (int, float))]
+        rec["is_border_county"] = any(n[:2] != fips[:2] for n in neighbors)
+        if cross and isinstance(rec.get("law_texture_score"), (int, float)):
+            mean_cross = statistics.fmean(c["law_texture_score"] for c in cross)
+            rec["border_texture_gap"] = round(rec["law_texture_score"] - mean_cross, 1)
+            rec["cross_state_neighbors"] = sorted(
+                ({"county_fips": c["county_fips"], "county_name": c["county_name"],
+                  "state": c["state"], "law_texture_score": c["law_texture_score"]} for c in cross),
+                key=lambda c: -abs(rec["law_texture_score"] - c["law_texture_score"]),
+            )[:6]
+        else:
+            rec["border_texture_gap"] = None
+            rec["cross_state_neighbors"] = []

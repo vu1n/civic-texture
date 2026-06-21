@@ -39,6 +39,16 @@ morality_texture_score   = 0.40·morality_vice_share_pct + 0.25·paternalism_pct
 (Housing's "opacity within zoning/housing laws" term is approximated by overall opacity percentile in
 the MVP.)
 
+## Cross-state border discontinuity
+
+County **adjacency** is computed from shared boundary vertices in the us-atlas topology (`features.py`).
+For each county we record its cross-state neighbors and `border_texture_gap` = its `law_texture_score`
+minus the mean of its adjacent counties **in other states**. Adjacent same-state counties differ in law
+texture by ~17 points on average; adjacent **cross-state** counties differ by ~24 — i.e., the state line
+itself adds ~7 points of difference between otherwise-similar neighbors. The county panel surfaces this
+("Across the state line") so you can compare a county directly to its cross-border neighbors. It is a
+diagnostic, not a model feature (it uses neighbors' law texture, so it would leak into the mismatch model).
+
 ## Political shift (real county returns 2008–2024)
 
 ```

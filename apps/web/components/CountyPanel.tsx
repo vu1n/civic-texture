@@ -11,6 +11,7 @@ const YEARS = [2008, 2012, 2016, 2020, 2024];
 
 export default function CountyPanel({ data }: { data: AppData }) {
   const selectedFips = useStore((s) => s.selectedFips);
+  const setSelected = useStore((s) => s.setSelected);
   const rec = selectedFips ? data.metricsByFips.get(selectedFips) : null;
 
   const themeLabels = useMemo(() => {
@@ -123,6 +124,29 @@ export default function CountyPanel({ data }: { data: AppData }) {
           </div>
         </Section>
 
+        {/* cross-state border discontinuity */}
+        {rec.is_border_county && (rec.cross_state_neighbors?.length ?? 0) > 0 && (
+          <Section
+            title="Across the state line"
+            aside={<MismatchChip mm={rec.border_texture_gap as number | undefined} />}
+          >
+            <div style={{ fontFamily: FONT.sans, fontSize: 11, color: C.muted, marginBottom: 9 }}>
+              {rec.county_name} vs adjacent counties in other states — similar geography, different state law.
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              <BorderRow label={`${rec.county_name}, ${rec.state}`} score={rec.law_texture_score} self />
+              {rec.cross_state_neighbors!.map((n) => (
+                <BorderRow
+                  key={n.county_fips}
+                  label={`${n.county_name}, ${n.state}`}
+                  score={n.law_texture_score}
+                  onClick={() => setSelected(n.county_fips)}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
+
         {/* political trend */}
         <Section
           title="Presidential trend 2008–2024"
@@ -232,6 +256,35 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
         {aside}
       </div>
       {children}
+    </div>
+  );
+}
+
+function BorderRow({
+  label,
+  score,
+  self,
+  onClick,
+}: {
+  label: string;
+  score: number;
+  self?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <div
+      onClick={onClick}
+      style={{ display: "flex", alignItems: "center", gap: 10, cursor: onClick ? "pointer" : "default" }}
+    >
+      <span style={{ fontFamily: FONT.sans, fontSize: 11, color: self ? C.navy : C.inkSoft, fontWeight: self ? 600 : 400, width: 150, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        {label}
+      </span>
+      <div style={{ flex: 1, height: 6, background: "#eceef3", borderRadius: 3 }}>
+        <div style={{ width: `${score}%`, height: "100%", background: self ? C.navy : C.purpleMid, borderRadius: 3 }} />
+      </div>
+      <span style={{ fontFamily: FONT.display, fontSize: 11, fontWeight: 600, color: self ? C.navy : C.inkSoft, width: 22, textAlign: "right" }}>
+        {Math.round(score)}
+      </span>
     </div>
   );
 }

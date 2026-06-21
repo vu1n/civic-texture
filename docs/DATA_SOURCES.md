@@ -7,14 +7,17 @@
 | **ACS 5-year via CensusReporter** (`api.censusreporter.org`, **keyless**) | County demographics: population (B01003), income (B19013), poverty (B17001), education (B15003), tenure (B25003), home value/rent (B25077/B25064), foreign-born (B05002), race/ethnicity (B03002), citizenship-by-age (B05003), age (B01001) | **Real.** One bulk call per table (all counties), cached to `data/raw/acs_*.json`. |
 | **County presidential returns 2008–2024** (`tonmcg/US_County_Level_Election_Results_08-24`, GitHub, **keyless**) | `dem_margin_2008…2024`, change/slope, shift labels | **Real.** Cached to `data/raw/elections_*.csv`. |
 | **VAP / CVAP / turnout** | Representation & power metrics | **Real-derived.** VAP + CVAP from ACS **B05003** (sex × age × citizenship); turnout = real 2024 votes ÷ VAP. CVAP is the ACS-based proxy, not the Census special CVAP tab. |
+| **kelvins/US-Cities-Database** (GitHub CSV, **keyless**) | city → county name crosswalk | **Real.** Maps LOCUS *city*-jurisdiction rows (county is null) up to their county, expanding coverage from 365 → ~2,000 counties. ~90% of city slugs match (93% by law-row volume); unmatched are logged, not silently dropped. |
 
 ## LOCUS field notes (verified against the live dataset)
 
 - `state` is a **lowercase 2-letter** abbreviation (`"ca"`).
 - `city` is a **slug** (`"kingcove"`); `county` is a slug (`"nevada_county"`).
 - Rows split roughly **50/50** between `source_jurisdiction_type` `"cities"` and `"counties"`.
-- For `cities` rows, `county` is **null** — there is no city→county crosswalk in the data, so those
-  rows are **not** aggregated to a county in the MVP (they are dropped from county metrics).
+- For `cities` rows, `county` is **null**, so they're mapped to a county via the
+  **kelvins/US-Cities-Database** crosswalk (`city → county name → FIPS`). A county's texture therefore
+  aggregates both its county-jurisdiction code and its municipalities' codes. (Earlier builds dropped
+  city rows, covering only 365 counties.)
 - The four LOCUS scores are already **z-scored** (centered near 0, both signs).
 - `county_fips` and `extracted_years` are **not** in LOCUS; FIPS is derived via the crosswalk, and the
   recency/year fields in the schema are reserved for future extraction.

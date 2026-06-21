@@ -11,7 +11,7 @@ import time
 from civic_texture.build_metrics import aggregate, build_county_metrics
 from civic_texture.config import SampleConfig
 from civic_texture.export_frontend import export_all
-from civic_texture.ingest_geo import build_geo, make_resolver
+from civic_texture.ingest_geo import build_geo, load_city_crosswalk, make_resolver
 from civic_texture.ingest_locus import fetch_sample
 
 
@@ -22,7 +22,7 @@ def main() -> None:
 
     print("[1/5] geometry + FIPS crosswalk")
     geo = build_geo(decimals=cfg.coord_decimals)
-    resolve = make_resolver(geo["crosswalk"], geo["by_state"])
+    resolve = make_resolver(geo["crosswalk"], geo["by_state"], load_city_crosswalk())
     print(f"      {len(geo['counties_geojson']['features'])} counties, "
           f"{len(geo['states_geojson']['features'])} states")
 

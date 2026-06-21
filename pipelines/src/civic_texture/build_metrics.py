@@ -63,7 +63,7 @@ def aggregate(rows, resolve_fips, fips_meta: dict, cards_per_county: int):
         }
 
     for i, row in enumerate(rows):
-        fips = resolve_fips(row.get("state", ""), row.get("county"))
+        fips = resolve_fips(row.get("state", ""), row.get("county"), row.get("city"))
         if not fips or fips not in fips_meta:
             unmatched += 1
             continue

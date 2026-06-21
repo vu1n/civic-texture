@@ -39,9 +39,10 @@ TARGETS = [
     ("morality_texture_score", "morality_mismatch", "expected_morality_texture"),
 ]
 
-# Tuned on 365 counties by 5-fold + leave-one-state-out CV: with 36 standardized features and
-# n≈365, heavy shrinkage generalizes best (law cv5 R²≈0.16, loso≈0.07). Lighter ridge overfits.
-RIDGE = 150.0
+# Tuned by 5-fold + leave-one-state-out CV. At n≈2,000 counties the fit is insensitive to ridge
+# over 10–100 (avg per-dimension cv5 ≈ 0.15; morality best ≈0.21, law composite weakest ≈0.09,
+# cross-state transfer ≈0). Mid value chosen.
+RIDGE = 30.0
 
 
 def _feat(rec: dict, key: str) -> float | None:

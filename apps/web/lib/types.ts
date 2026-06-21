@@ -105,7 +105,18 @@ export interface CountyMetric {
   asian_share: number;
   under_18_share: number;
   over_65_share: number;
-  [key: string]: number | string | null | undefined;
+  // border discontinuity
+  is_border_county?: boolean;
+  border_texture_gap?: number | null;
+  cross_state_neighbors?: CrossStateNeighbor[];
+  [key: string]: number | string | boolean | null | undefined | CrossStateNeighbor[];
+}
+
+export interface CrossStateNeighbor {
+  county_fips: string;
+  county_name: string;
+  state: string;
+  law_texture_score: number;
 }
 
 export interface LawCard {

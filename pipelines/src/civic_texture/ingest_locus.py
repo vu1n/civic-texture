@@ -119,13 +119,16 @@ def iter_full(batch_size: int = 50_000, sample_per_county: int = 200):
     con.execute("INSTALL httpfs; LOAD httpfs;")
     cols = ", ".join(_KEEP)
     src = _parquet_source()
-    where = "source_jurisdiction_type = 'counties' AND county IS NOT NULL"
+    # County-jurisdiction rows (county slug) + city-jurisdiction rows (mapped to county via the
+    # city crosswalk downstream). Stratified cap is per jurisdiction (county OR city) so totals
+    # stay bounded; per-county metrics aggregate all of a county's municipalities.
+    where = ("(source_jurisdiction_type = 'counties' AND county IS NOT NULL) OR "
+             "(source_jurisdiction_type = 'cities' AND city IS NOT NULL)")
     if sample_per_county and sample_per_county > 0:
-        # Deterministic pseudo-random order via a hash so the sample is stable across runs.
         sql = (
             f"SELECT {cols} FROM ("
             f"  SELECT {cols}, row_number() OVER ("
-            f"    PARTITION BY state, county ORDER BY hash(header || content)"
+            f"    PARTITION BY state, COALESCE(county, city) ORDER BY hash(header || content)"
             f"  ) AS _rn FROM {src} WHERE {where}"
             f") WHERE _rn <= {sample_per_county}"
         )

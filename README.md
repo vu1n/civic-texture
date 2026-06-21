@@ -64,10 +64,10 @@ uv run python scripts/build_all.py                    # classifies every county-
 # CT_PER_COUNTY=200 uv run python scripts/build_all.py   # cap rows/county for a faster run
 ```
 
-**Coverage:** LOCUS provides *county-jurisdiction* law text for **~365 counties across 32 states**
-(concentrated in the Southeast + CA + WA). City-jurisdiction rows have no county mapping in LOCUS,
-so big city-coded counties (NYC, Cook/Chicago, Harris/Houston) are absent — a data-source gap, not
-a bug. Counties without data render as neutral "no data" on the map.
+**Coverage:** ~**2,089 counties** (most of the country). LOCUS county-jurisdiction text alone covers
+only ~365; the rest come from mapping LOCUS **city**-jurisdiction code up to counties via the
+kelvins city→county crosswalk (~90% of city slugs match). A county's texture then aggregates its
+county code **and** its municipalities'. Counties with no LOCUS text still render as neutral "no data."
 
 ### 2. Run the web app
 
@@ -145,8 +145,8 @@ instead, `@cloudflare/next-on-pages` also works.)
 - ✅ **Phase 1–2** — app shell, MapLibre choropleth, LOCUS → real county metrics + law cards
 - ✅ **Phase 3** — real ACS demographics + county presidential returns 2008–2024 (keyless)
 - ✅ **Phase 4** — CVAP-based representation (ACS B05003), Rule Without Voice
-- ⏳ **Phase 5** — polish: richer search, more sharable state, loading states; swap the mismatch
-  proxy for a fitted model; broaden LOCUS county coverage beyond the current 365
+- ✅ **Phase 5** — fitted per-dimension mismatch models with CV; city→county expansion to ~2,089
+  counties; cross-state border discontinuity. Remaining polish: richer search, lazy-loaded law cards.
 
 ## Principle
 

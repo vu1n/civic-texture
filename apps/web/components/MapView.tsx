@@ -185,7 +185,7 @@ export default function MapView({ data }: { data: AppData }) {
               {hoveredRec!.state} · {hoveredRec!.county_fips}
             </div>
             <Row label={metricLabel(data.meta, layer)} valueColor={colorForValue(data.metrics, layer, hoveredRec![layer] as number)}>
-              {formatMetric(layer, hoveredRec![layer])}
+              {formatMetric(layer, hoveredRec![layer] as number | string | null)}
             </Row>
             <Row label="Trend" muted>
               {POLITICAL_LABELS[hoveredRec!.political_shift_label] ?? hoveredRec!.political_shift_label}
