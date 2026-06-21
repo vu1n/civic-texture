@@ -88,7 +88,11 @@ export default function CountyPanel({ data }: { data: AppData }) {
             </div>
           </div>
           <div style={{ fontFamily: FONT.sans, fontSize: 11, color: C.muted, marginTop: 10 }}>
-            Actual law texture minus what demographics &amp; politics predict (percentile residual).
+            Actual {Math.round(rec.law_texture_score)} vs model-predicted{" "}
+            {typeof rec.expected_law_texture_score === "number" ? Math.round(rec.expected_law_texture_score) : "—"} law texture.
+            {data.meta.mismatch_model?.r2 != null && (
+              <> Ridge OLS on ACS demographics + 2024 vote, R²&nbsp;{data.meta.mismatch_model.r2}.</>
+            )}
           </div>
         </div>
 

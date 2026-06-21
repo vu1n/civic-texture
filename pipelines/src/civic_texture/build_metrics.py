@@ -10,6 +10,7 @@ from collections import defaultdict
 from .classify_laws import classify_to_dict
 from .ingest_acs import fetch_acs, generate_mock_demographics, real_demographics
 from .ingest_elections import fetch_elections, generate_mock_elections, real_elections
+from .model import compute_mismatch
 from .schemas import (
     LOCUS_SCORES,
     RULE_WITHOUT_VOICE_WEIGHTS,
@@ -223,31 +224,12 @@ def build_county_metrics(agg: dict, fips_meta: dict, seed: int) -> list[dict]:
                     for c, w in RULE_WITHOUT_VOICE_WEIGHTS.items())
         base[fips]["rule_without_voice_score"] = round(total * 100, 1)
 
-    # --- Mismatch: percentile(actual law texture) - percentile(demographic/political proxy) ---
-    proxy_raw: dict[str, float] = {}
-    home_pct = pct_rank({f: base[f]["median_home_value"] for f in fipses})
-    edu_pct = pct_rank({f: base[f]["college_attainment_rate"] for f in fipses})
-    renter_pct = pct_rank({f: base[f]["renter_share"] for f in fipses})
-    pop_pct = pct_rank({f: base[f]["population"] for f in fipses})
-    pov_pct = pct_rank({f: base[f]["poverty_rate"] for f in fipses})
-    def _p(d: dict, f: str) -> float:  # percentile with neutral fallback for missing data
-        v = d[f]
-        return v if v is not None else 0.5
-
-    for fips in fipses:
-        proxy_raw[fips] = (0.30 * _p(home_pct, fips) + 0.25 * _p(edu_pct, fips)
-                           + 0.20 * _p(renter_pct, fips) + 0.15 * _p(pop_pct, fips)
-                           + 0.10 * (1 - _p(pov_pct, fips)))
-    proxy_pct = pct_rank(proxy_raw)
-    texture_pct = pct_rank({f: base[f]["law_texture_score"] for f in fipses})
-    for fips in fipses:
-        mm = round((_p(texture_pct, fips) - _p(proxy_pct, fips)) * 100, 1)
-        base[fips]["mismatch_score"] = mm
-        base[fips]["mismatch_label"] = (
-            "more_texture_than_peers" if mm >= 15 else
-            "less_texture_than_peers" if mm <= -15 else "in_line_with_peers"
-        )
-
     records = list(base.values())
     records.sort(key=lambda r: r["county_fips"])
-    return records, mock_flags
+
+    # --- Mismatch: fitted-model residual (actual − predicted law texture) ---
+    model_info = compute_mismatch(records)
+    print(f"      mismatch model: R²={model_info.get('r2')} rmse={model_info.get('rmse')} "
+          f"on {model_info.get('n')} counties")
+
+    return records, mock_flags, model_info

@@ -1,7 +1,7 @@
 {
   "name": "Civic Texture",
   "tagline": "See the hidden grain of local law, power, and representation.",
-  "build_time": "2026-06-21T02:17:42.995022+00:00",
+  "build_time": "2026-06-21T03:35:20.298058+00:00",
   "generated_with": "build_all",
   "metrics_source": "full",
   "mock": {
@@ -271,7 +271,7 @@
       "label": "Mismatch Score",
       "kind": "margin",
       "group": "Power",
-      "desc": "Actual law texture minus demographic/political expectation (percentile residual)."
+      "desc": "Actual minus model-predicted law texture (OLS on ACS demographics + 2024 vote)."
     }
   ],
   "metric_stats": {
@@ -493,17 +493,17 @@
     "mismatch_score": {
       "kind": "margin",
       "domain": [
-        -95.9,
-        93.2
+        -50.3,
+        47.2
       ],
       "stops": [
-        -95.9,
-        -47.88,
-        -20.3,
-        2.6,
-        24.5,
-        45.92,
-        93.2
+        -50.3,
+        -20.16,
+        -12.0,
+        0.0,
+        11.1,
+        20.36,
+        47.2
       ],
       "diverging": true
     }
@@ -628,6 +628,40 @@
       "public_order_share_pct": 0.15,
       "zombie_archaic_share_pct": 0.1,
       "problem_salience_pct": 0.1
+    }
+  },
+  "mismatch_model": {
+    "r2": 0.192,
+    "rmse": 16.65,
+    "n": 365,
+    "ridge": 1.0,
+    "features": [
+      "log_population",
+      "median_income",
+      "median_home_value",
+      "college_attainment_rate",
+      "renter_share",
+      "poverty_rate",
+      "foreign_born_share",
+      "over_65_share",
+      "hispanic_share",
+      "black_share",
+      "dem_margin_2024",
+      "turnout_rate"
+    ],
+    "coefficients": {
+      "log_population": 7.0,
+      "median_income": 1.22,
+      "median_home_value": -2.82,
+      "college_attainment_rate": 1.91,
+      "renter_share": -1.01,
+      "poverty_rate": -0.41,
+      "foreign_born_share": 0.85,
+      "over_65_share": 0.73,
+      "hispanic_share": 2.6,
+      "black_share": 3.05,
+      "dem_margin_2024": -3.97,
+      "turnout_rate": 4.14
     }
   },
   "political_shift_labels": [

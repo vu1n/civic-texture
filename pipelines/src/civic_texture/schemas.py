@@ -179,7 +179,7 @@ METRICS: list[dict] = [
     {"key": "rule_without_voice_score", "label": "Rule Without Voice", "kind": "score", "group": "Power",
      "desc": "Governed-vs-voting gap, renter share, minority CVAP gap, and burden texture (mock inputs)."},
     {"key": "mismatch_score", "label": "Mismatch Score", "kind": "margin", "group": "Power",
-     "desc": "Actual law texture minus demographic/political expectation (percentile residual)."},
+     "desc": "Actual minus model-predicted law texture (OLS on ACS demographics + 2024 vote)."},
 ]
 
 # Numeric metrics usable as scatter axes (excludes categorical).

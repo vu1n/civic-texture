@@ -41,8 +41,8 @@ def main() -> None:
     agg, cards, unmatched = aggregate(all_rows(), resolve, geo["fips_meta"], cfg.cards_per_county)
     print(f"      {len(agg)} counties with data, {len(cards)} cards, {unmatched} unmatched")
 
-    print("[3/5] metrics + real demographics/elections")
-    records, mock_flags = build_county_metrics(agg, geo["fips_meta"], cfg.seed)
+    print("[3/5] metrics + real demographics/elections + mismatch model")
+    records, mock_flags, model_info = build_county_metrics(agg, geo["fips_meta"], cfg.seed)
 
     print("[4/5] export")
     sizes = export_all(
@@ -54,6 +54,7 @@ def main() -> None:
         counts={"law_chunks_sampled": seen, "counties_total": len(geo["fips_meta"])},
         unmatched=unmatched,
         mock_flags=mock_flags,
+        model_info=model_info,
     )
     for name, n in sizes.items():
         print(f"      {name:<24} {n/1024:8.1f} KB")

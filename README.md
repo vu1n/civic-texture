@@ -29,9 +29,10 @@ results are *text matches*, not enforceability determinations. See [docs/CAVEATS
 Everything is keyless — no Census API key needed. If a fetch fails, the build falls back to
 deterministic mock data and flags it `mock: true` in `metadata.json` (and the UI says so).
 
-The **Mismatch Score** (actual law texture vs. demographic/political expectation) is the centerpiece
-metric. Two honest limits: CVAP is the ACS-derived proxy (not the Census special CVAP tab), and the
-"expectation" is a heuristic demographic/political blend, not a fitted model — so read mismatch as an
+The **Mismatch Score** (actual law texture vs. expectation) is the centerpiece metric, now a real
+**fitted-model residual**: a ridge OLS predicts `law_texture_score` from real ACS demographics +
+2024 vote, and mismatch = actual − predicted (R² and coefficients in `metadata.json`). One honest
+limit remains: CVAP is the ACS-derived proxy (not the Census special CVAP tab). Read mismatch as an
 interpretable residual, not a causal claim.
 
 ---

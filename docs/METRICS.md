@@ -59,16 +59,24 @@ rule_without_voice_score = 0.25·governed_vs_voting_gap_pct + 0.20·renter_share
                          + 0.20·housing_texture_pct
 ```
 
-## Law–Demographic Mismatch
+## Law–Demographic Mismatch (fitted model)
 
-MVP uses a **percentile residual** against a demographic/political proxy expectation, not a regression:
+Mismatch is a **regression residual** — actual minus model-predicted law texture, in 0–100 score
+points (`pipelines/.../model.py`):
 
 ```
-expected_proxy_score = weighted_blend(home_value_pct, college_pct, renter_pct, density_pct, …)
-mismatch_score       = percentile(actual_law_texture_score) − percentile(expected_proxy_score)   (×100, signed)
+predicted = RidgeOLS(law_texture_score ~ standardized[
+              log(population), median_income, median_home_value, college_attainment_rate,
+              renter_share, poverty_rate, foreign_born_share, over_65_share,
+              hispanic_share, black_share, dem_margin_2024, turnout_rate ])
+mismatch_score = law_texture_score − predicted          (signed, ~−50…+50)
 ```
 
-Positive ⇒ more legal texture than similar counties; negative ⇒ less. Future work replaces the proxy
-with a fitted model. The proxy now rides on **real ACS demographics**, so mismatch is interpretable
-(positive ⇒ more legal texture than a county's wealth/education/tenure/size/poverty profile predicts),
-but it remains a heuristic residual, not a causal claim.
+Ridge λ=1 on standardized features (intercept unpenalized); missing values imputed to the column
+mean. Fit quality is reported in `metadata.json` → `mismatch_model` (R², RMSE, standardized
+coefficients) and surfaced in the county panel. Current fit: **R² ≈ 0.19** — demographics/politics
+explain only a fraction of legal texture, which is precisely why the residual is interesting.
+
+Positive ⇒ more legal texture than the model predicts from a county's demographics + 2024 vote;
+negative ⇒ less. It is a residual, **not** a causal claim. (Earlier builds used a heuristic
+percentile-proxy; that is fully replaced.)

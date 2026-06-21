@@ -44,6 +44,14 @@ export interface Metadata {
   metric_stats: Record<string, MetricStat>;
   scatter_axes: { key: string; label: string }[];
   score_weights: Record<string, Record<string, number>>;
+  mismatch_model?: {
+    r2: number | null;
+    rmse?: number;
+    n: number;
+    ridge?: number;
+    features?: string[];
+    coefficients?: Record<string, number>;
+  } | null;
   political_shift_labels: string[];
   caveats: string[];
 }

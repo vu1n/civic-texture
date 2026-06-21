@@ -81,7 +81,7 @@ def _metric_stats(records: list[dict]) -> dict:
 
 
 def export_all(*, counties_geojson, states_geojson, records, cards, source, counts,
-               unmatched, mock_flags=None, pretty_meta=True):
+               unmatched, mock_flags=None, model_info=None, pretty_meta=True):
     mock_flags = mock_flags or {"demographics": True, "elections": True, "power": True}
     any_mock = any(mock_flags.values())
     clean_records = [{k: v for k, v in r.items() if k not in _PRIVATE} for r in records]
@@ -111,6 +111,7 @@ def export_all(*, counties_geojson, states_geojson, records, cards, source, coun
         "metric_stats": _metric_stats(clean_records),
         "scatter_axes": [{"key": k, "label": _axis_label(k)} for k in dict.fromkeys(SCATTER_AXES)],
         "score_weights": SCORE_WEIGHTS,
+        "mismatch_model": model_info,
         "political_shift_labels": POLITICAL_SHIFT_LABELS,
         "caveats": _caveats(mock_flags, any_mock),
     }

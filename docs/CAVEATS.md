@@ -47,8 +47,9 @@ Demographics are **real ACS 5-year estimates** (via the keyless CensusReporter A
 come from ACS table **B05003** (sex × age × citizenship); turnout is real 2024 votes ÷ VAP.
 
 Two honest limits: (1) **CVAP** here is the ACS-derived proxy, not the Census Bureau's special CVAP
-tabulation, so representation metrics are estimates; (2) **mismatch** compares real legal texture to a
-demographic/political *proxy expectation* — a heuristic blend, not a fitted model. The `metadata.json`
+tabulation, so representation metrics are estimates; (2) **mismatch** is a fitted-model residual
+(ridge OLS of law texture on real demographics + 2024 vote, R² ≈ 0.19) — interpretable, but a
+residual, not a causal claim. The `metadata.json`
 `mock` flags report whether a given build fell back to synthetic data (it does only if the ACS/election
 fetch fails); when real, the flags are `false` and the UI copy updates accordingly.
 
