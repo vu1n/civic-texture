@@ -45,7 +45,12 @@ export async function loadAll(): Promise<AppData> {
   for (const m of metrics) metricsByFips.set(m.county_fips, m);
 
   // Merge metric values into county feature properties for choropleth + tooltip.
-  const copyKeys = new Set<string>([...meta.metrics.map((m) => m.key), "dem_margin_2024", "law_count"]);
+  const copyKeys = new Set<string>([
+    ...meta.metrics.map((m) => m.key),
+    "dem_margin_2024",
+    "law_count",
+    "border_texture_gap",
+  ]);
   for (const f of counties.features) {
     const fips = String(f.properties.county_fips ?? f.id ?? "");
     const rec = metricsByFips.get(fips);

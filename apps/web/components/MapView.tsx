@@ -2,7 +2,7 @@
 
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppData } from "@/lib/data";
 import { topTheme } from "@/lib/data";
 import {
@@ -37,6 +37,20 @@ export default function MapView({ data }: { data: AppData }) {
   const setSelected = useStore((s) => s.setSelected);
   const setHovered = useStore((s) => s.setHovered);
 
+  // county centroids (for fly-to + border connector lines)
+  const centroids = useMemo(() => {
+    const m = new Map<string, [number, number]>();
+    for (const f of data.counties.features) {
+      const g = f.geometry as { type: string; coordinates: number[][][] | number[][][][] } | null;
+      if (!g) continue;
+      const polys = (g.type === "MultiPolygon" ? g.coordinates : [g.coordinates]) as number[][][][];
+      let sx = 0, sy = 0, n = 0;
+      for (const poly of polys) for (const [x, y] of poly[0]) { sx += x; sy += y; n++; }
+      if (n) m.set(String(f.properties.county_fips ?? f.id), [sx / n, sy / n]);
+    }
+    return m;
+  }, [data]);
+
   // ---- init map once ----
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -64,6 +78,7 @@ export default function MapView({ data }: { data: AppData }) {
         paint: {
           "fill-color": choroplethPaint(data.metrics, useStore.getState().layer) as never,
           "fill-opacity": 0.92,
+          "fill-color-transition": { duration: 350 } as never,
         },
       });
       map.addLayer({
@@ -85,6 +100,29 @@ export default function MapView({ data }: { data: AppData }) {
         paint: { "line-color": C.navy, "line-width": 2.2 },
         filter: ["==", ["get", "county_fips"], useStore.getState().selectedFips ?? "__none__"],
       });
+
+      // cross-state border highlight: neighbor outlines + connector lines (under the selected outline)
+      map.addSource("border-links", { type: "geojson", data: { type: "FeatureCollection", features: [] } as never });
+      map.addLayer({
+        id: "county-neighbors",
+        type: "line",
+        source: "counties",
+        paint: { "line-color": "#c8851b", "line-width": 1.8, "line-opacity": 0.95 },
+        filter: ["in", ["get", "county_fips"], ["literal", []]],
+      }, "county-selected");
+      map.addLayer({
+        id: "border-links",
+        type: "line",
+        source: "border-links",
+        paint: { "line-color": "#c8851b", "line-width": 1.6, "line-dasharray": [2, 1], "line-opacity": 0.9 },
+      }, "county-selected");
+      map.addLayer({
+        id: "county-hover",
+        type: "line",
+        source: "counties",
+        paint: { "line-color": C.navy, "line-width": 1, "line-opacity": 0.55 },
+        filter: ["==", ["get", "county_fips"], "__none__"],
+      }, "county-selected");
 
       map.fitBounds([[-125, 24], [-66.5, 49.5]], { padding: 24, duration: 0 });
       readyRef.current = true;
@@ -127,12 +165,36 @@ export default function MapView({ data }: { data: AppData }) {
     map.setPaintProperty("county-fill", "fill-color", choroplethPaint(data.metrics, layer) as never);
   }, [layer, data.metrics]);
 
-  // ---- update selection outline ----
+  // ---- selection: outline, cross-state neighbor links, gentle fly-to ----
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !readyRef.current || !map.getLayer("county-selected")) return;
     map.setFilter("county-selected", ["==", ["get", "county_fips"], selectedFips ?? "__none__"]);
-  }, [selectedFips]);
+
+    const rec = selectedFips ? data.metricsByFips.get(selectedFips) : null;
+    const neighbors = (rec?.cross_state_neighbors ?? []) as { county_fips: string }[];
+    const self = selectedFips ? centroids.get(selectedFips) : null;
+    const links = self
+      ? neighbors
+          .map((n) => centroids.get(n.county_fips))
+          .filter((c): c is [number, number] => !!c)
+          .map((c) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [self, c] } }))
+      : [];
+    (map.getSource("border-links") as maplibregl.GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: links as never,
+    });
+    map.setFilter("county-neighbors", ["in", ["get", "county_fips"], ["literal", neighbors.map((n) => n.county_fips)]]);
+    // gentle regional focus so the selected county + its cross-state links are legible
+    if (self) map.easeTo({ center: self, zoom: Math.max(map.getZoom(), 4.8), duration: 650 });
+  }, [selectedFips, data, centroids]);
+
+  // ---- hover outline ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current || !map.getLayer("county-hover")) return;
+    map.setFilter("county-hover", ["==", ["get", "county_fips"], hover?.fips ?? "__none__"]);
+  }, [hover]);
 
   const hoveredRec = hover ? data.metricsByFips.get(hover.fips) : null;
   const tt = hover && hoveredRec;
