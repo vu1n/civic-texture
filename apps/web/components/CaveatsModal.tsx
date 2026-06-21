@@ -4,12 +4,21 @@ import type { AppData } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { C, FONT } from "@/lib/theme";
 
+const SOURCES = [
+  { what: "Local law text & scores", name: "LOCUS-v1 (LocalLaws/LOCUS-v1, HuggingFace)" },
+  { what: "County & state geometry", name: "us-atlas / U.S. Census" },
+  { what: "City → county crosswalk", name: "kelvins/US-Cities-Database", note: "expands coverage to ~2,000 counties" },
+  { what: "Demographics", name: "ACS 5-year via CensusReporter API", note: "keyless" },
+  { what: "Elections 2008–2024", name: "tonmcg/US_County_Level_Election_Results" },
+];
+
 export default function CaveatsModal({ data }: { data: AppData }) {
   const show = useStore((s) => s.showCaveats);
   const setShow = useStore((s) => s.setShowCaveats);
   if (!show) return null;
 
   const m = data.meta;
+  const lawR2 = m.mismatch_model?.targets?.law_texture_score?.r2_cv5;
   return (
     <div
       onClick={() => setShow(false)}
@@ -56,9 +65,25 @@ export default function CaveatsModal({ data }: { data: AppData }) {
             Themes are transparent keyword/regex matches over local code text — weak labels, not enforceability findings. Detected themes:{" "}
             {m.themes.map((t) => t.label).join(", ")}.
           </p>
+          <p style={{ margin: "18px 0 0", fontWeight: 600, color: C.navy }}>Sources &amp; methods</p>
+          <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+            {SOURCES.map((s) => (
+              <li key={s.name} style={{ marginBottom: 5 }}>
+                <strong>{s.what}</strong> — {s.name}
+                {s.note ? <span style={{ color: C.muted }}> ({s.note})</span> : null}
+              </li>
+            ))}
+          </ul>
+          <p style={{ margin: "10px 0 0" }}>
+            Themes are keyword/regex weak labels; texture scores are percentile composites; the{" "}
+            <strong>Mismatch</strong> is a per-dimension ridge-OLS residual (actual − model-predicted texture) on
+            exogenous demographic, geographic, and political features (no law-side inputs). Cross-state border
+            gaps are decomposed into demographic-predicted vs. state-line effect.
+          </p>
           <p style={{ margin: "16px 0 0", fontFamily: FONT.mono, fontSize: 11, color: "#9298b4" }}>
-            Build: {m.generated_with} · {m.counts.counties_with_data} counties · {m.counts.law_chunks_sampled.toLocaleString()} law chunks ·
-            {" "}demographics &amp; elections are {m.mock.demographics ? "synthetic placeholders" : "real"} in this build. Mismatch is the centerpiece metric.
+            Build: {m.generated_with} · {m.counts.counties_with_data.toLocaleString()} counties · {m.counts.law_chunks_sampled.toLocaleString()} law chunks ·
+            {" "}demographics &amp; elections {m.mock.demographics ? "synthetic" : "real"}
+            {lawR2 != null ? ` · law mismatch CV R² ${lawR2}` : ""}. Not legal advice.
           </p>
         </div>
       </div>
