@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .classify_laws import classify_to_dict
+from .features import add_features
 from .ingest_acs import fetch_acs, generate_mock_demographics, real_demographics
 from .ingest_elections import fetch_elections, generate_mock_elections, real_elections
 from .model import compute_mismatch
@@ -111,7 +112,7 @@ def aggregate(rows, resolve_fips, fips_meta: dict, cards_per_county: int):
     return agg, cards, unmatched
 
 
-def build_county_metrics(agg: dict, fips_meta: dict, seed: int) -> list[dict]:
+def build_county_metrics(agg: dict, fips_meta: dict, seed: int, counties_geojson: dict | None = None):
     """Turn aggregates into the flat county records the frontend consumes."""
     fipses = list(agg.keys())
 
@@ -150,8 +151,9 @@ def build_county_metrics(agg: dict, fips_meta: dict, seed: int) -> list[dict]:
             base[fips][score_key] = composite(fips, weights)
 
     # --- demographics + elections: real (ACS/CensusReporter + tonmcg), mock fallback ---
+    states = sorted({f[:2] for f in fipses})
     try:
-        acs = fetch_acs()
+        acs = fetch_acs(states)
     except Exception as e:  # noqa: BLE001 - any failure falls back to mock, loudly
         print(f"      ! ACS fetch failed ({e}); falling back to mock demographics")
         acs = None
@@ -227,9 +229,14 @@ def build_county_metrics(agg: dict, fips_meta: dict, seed: int) -> list[dict]:
     records = list(base.values())
     records.sort(key=lambda r: r["county_fips"])
 
-    # --- Mismatch: fitted-model residual (actual − predicted law texture) ---
+    # --- engineered exogenous features (geometry, political texture, policy, migration) ---
+    if counties_geojson:
+        add_features(records, counties_geojson, elections)
+
+    # --- Mismatch: per-dimension fitted-model residuals (actual − predicted texture) ---
     model_info = compute_mismatch(records)
-    print(f"      mismatch model: R²={model_info.get('r2')} rmse={model_info.get('rmse')} "
-          f"on {model_info.get('n')} counties")
+    law = model_info.get("targets", {}).get("law_texture_score", {})
+    print(f"      mismatch model ({model_info.get('n_features')} feats): law R² "
+          f"insample={law.get('r2_insample')} cv5={law.get('r2_cv5')} loso={law.get('r2_loso')}")
 
     return records, mock_flags, model_info

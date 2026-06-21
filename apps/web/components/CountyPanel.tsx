@@ -48,6 +48,7 @@ export default function CountyPanel({ data }: { data: AppData }) {
 
   const mockDemo = data.meta.mock?.demographics;
   const mockElect = data.meta.mock?.elections;
+  const lawModel = data.meta.mismatch_model?.targets?.law_texture_score;
   const mm = rec.mismatch_score;
   const mmColor = colorForValue(data.metrics, "mismatch_score", mm);
   const mmBg = mm > 5 ? "#fbeef3" : mm < -5 ? "#e9f4f1" : "#f1f2f7";
@@ -90,29 +91,33 @@ export default function CountyPanel({ data }: { data: AppData }) {
           <div style={{ fontFamily: FONT.sans, fontSize: 11, color: C.muted, marginTop: 10 }}>
             Actual {Math.round(rec.law_texture_score)} vs model-predicted{" "}
             {typeof rec.expected_law_texture_score === "number" ? Math.round(rec.expected_law_texture_score) : "—"} law texture.
-            {data.meta.mismatch_model?.r2 != null && (
-              <> Ridge OLS on ACS demographics + 2024 vote, R²&nbsp;{data.meta.mismatch_model.r2}.</>
+            {lawModel?.r2_cv5 != null && (
+              <> Ridge OLS, {data.meta.mismatch_model?.n_features} features, {data.meta.mismatch_model?.targets && Object.keys(data.meta.mismatch_model.targets).length}-dimension; CV&nbsp;R²&nbsp;{lawModel.r2_cv5}.</>
             )}
           </div>
         </div>
 
-        {/* texture bars */}
-        <Section title="Legal texture profile">
+        {/* texture bars — score + per-dimension mismatch (actual vs model) */}
+        <Section
+          title="Legal texture profile"
+          aside={<span style={{ fontFamily: FONT.mono, fontSize: 9, color: C.faint }}>score · vs&nbsp;model</span>}
+        >
           <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
             {[
-              ["Law texture", rec.law_texture_score],
-              ["Housing", rec.housing_texture_score],
-              ["Enforcement", rec.enforcement_texture_score],
-              ["Morality / vice", rec.morality_texture_score],
-            ].map(([label, val]) => (
-              <div key={label as string} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ fontFamily: FONT.sans, fontSize: 12, color: C.inkSoft, width: 96 }}>{label}</span>
+              { label: "Law texture", score: rec.law_texture_score, mm: rec.mismatch_score },
+              { label: "Housing", score: rec.housing_texture_score, mm: rec.housing_mismatch },
+              { label: "Enforcement", score: rec.enforcement_texture_score, mm: rec.enforcement_mismatch },
+              { label: "Morality / vice", score: rec.morality_texture_score, mm: rec.morality_mismatch },
+            ].map((d) => (
+              <div key={d.label} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontFamily: FONT.sans, fontSize: 12, color: C.inkSoft, width: 96 }}>{d.label}</span>
                 <div style={{ flex: 1, height: 7, background: "#eceef3", borderRadius: 4 }}>
-                  <div style={{ width: `${val as number}%`, height: "100%", background: C.purple, borderRadius: 4 }} />
+                  <div style={{ width: `${d.score}%`, height: "100%", background: C.purple, borderRadius: 4 }} />
                 </div>
-                <span style={{ fontFamily: FONT.display, fontSize: 12, fontWeight: 600, color: C.navy, width: 24, textAlign: "right" }}>
-                  {Math.round(val as number)}
+                <span style={{ fontFamily: FONT.display, fontSize: 12, fontWeight: 600, color: C.navy, width: 22, textAlign: "right" }}>
+                  {Math.round(d.score as number)}
                 </span>
+                <MismatchChip mm={d.mm as number | undefined} />
               </div>
             ))}
           </div>
@@ -228,6 +233,20 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
       </div>
       {children}
     </div>
+  );
+}
+
+function MismatchChip({ mm }: { mm: number | undefined }) {
+  if (typeof mm !== "number") return <span style={{ width: 36 }} />;
+  const color = mm >= 10 ? C.magenta : mm <= -10 ? C.teal : C.faint;
+  return (
+    <span
+      title="actual − model-predicted"
+      style={{ fontFamily: FONT.mono, fontSize: 10, fontWeight: 500, color, width: 36, textAlign: "right" }}
+    >
+      {mm > 0 ? "+" : ""}
+      {Math.round(mm)}
+    </span>
   );
 }
 

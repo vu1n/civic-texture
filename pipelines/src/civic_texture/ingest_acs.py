@@ -29,6 +29,13 @@ ACS_TABLES = [
     "B03002",  # Hispanic or Latino by race
     "B05003",  # sex by age by citizenship (real VAP + CVAP)
     "B01001",  # sex by age (for 65+ share)
+    "C24030",  # sex by industry (industry mix)
+    "B19083",  # Gini index of income inequality
+    "B25024",  # units in structure (single-family vs multifamily mix)
+]
+# Tables the bulk all-counties geo rejects (400) — fetched per state and merged.
+ACS_TABLES_BY_STATE = [
+    "B07009",  # geographic mobility by educational attainment (churn + educational sorting)
 ]
 
 
@@ -49,17 +56,48 @@ def _fetch_table(client: httpx.Client, table: str) -> dict[str, dict]:
     return out
 
 
-def fetch_acs() -> dict[str, dict]:
-    """Return {county_fips: {colid: estimate}} merged across ACS_TABLES (cached)."""
+def _fetch_table_state(client: httpx.Client, table: str, state_fips: str) -> dict[str, dict]:
+    cache = config.RAW / f"acs_{table}_{state_fips}.json"
+    if cache.exists() and cache.stat().st_size > 80:
+        return json.loads(cache.read_text())
+    r = client.get(CENSUSREPORTER_API,
+                   params={"table_ids": table, "geo_ids": f"050|04000US{state_fips}"}, timeout=120)
+    r.raise_for_status()
+    data = r.json().get("data", {})
+    out = {geoid.split("US")[-1]: tabs.get(table, {}).get("estimate", {}) or {}
+           for geoid, tabs in data.items()}
+    cache.write_text(json.dumps(out))
+    return out
+
+
+def fetch_acs(state_fips: list[str] | None = None) -> dict[str, dict]:
+    """Return {county_fips: {colid: estimate}} merged across all ACS tables (cached).
+
+    Bulk tables use one all-counties call; ACS_TABLES_BY_STATE are fetched per state (their
+    all-counties call 400s) over `state_fips` (defaults to all 50 + DC).
+    """
+    from .schemas import STATE_FIPS_TO_ABBR
+    states = state_fips or sorted(STATE_FIPS_TO_ABBR)
     merged: dict[str, dict] = {}
     with httpx.Client(timeout=180) as client:
-        for i, table in enumerate(ACS_TABLES):
+        for table in ACS_TABLES:
             tbl = _fetch_table(client, table)
             for fips, est in tbl.items():
                 merged.setdefault(fips, {}).update(est)
             print(f"      ACS {table}: {len(tbl)} counties")
-            if i < len(ACS_TABLES) - 1:
-                time.sleep(0.4)  # be polite to a community service
+            time.sleep(0.3)
+        for table in ACS_TABLES_BY_STATE:
+            n = 0
+            for st in states:
+                try:
+                    tbl = _fetch_table_state(client, table, st)
+                except Exception:
+                    continue
+                for fips, est in tbl.items():
+                    merged.setdefault(fips, {}).update(est)
+                    n += 1
+                time.sleep(0.15)
+            print(f"      ACS {table} (per-state): {n} counties over {len(states)} states")
     return merged
 
 
@@ -120,9 +158,62 @@ def real_demographics(fips: str, est: dict | None) -> dict | None:
         "asian_share": _ratio(_s(est, "B03002006"), race_tot),
         "under_18_share": _ratio(under18, age_tot),
         "over_65_share": _ratio(over65, age_tot),
+        # rootedness / churn (B05002 born-in-state; B07009 mobility × education)
+        "born_in_state_share": _ratio(_s(est, "B05002003"), pop),
+        **_migration_features(est),
+        # industry mix (C24030), inequality (B19083), housing structure (B25024)
+        **_industry_features(est),
+        "gini_index": _num(est.get("B19083001")),
+        **_housing_structure_features(est),
         # latents for the power/representation calc (not exported directly):
         "_vap": vap,
         "_cvap": cvap,
+    }
+
+
+def _migration_features(est: dict) -> dict:
+    tot = _s(est, "B07009001")
+    if not tot:
+        return {"mover_rate": None, "inmig_diff_state_share": None,
+                "inmig_abroad_share": None, "college_inmigration_share": None, "edu_sorting": None}
+    same = _s(est, "B07009007")
+    diff_state = _s(est, "B07009025")
+    abroad = _s(est, "B07009031")
+    inmig_ba = _s(est, "B07009029") + _s(est, "B07009030")        # BA+ moved from diff state
+    stay_ba = _s(est, "B07009011") + _s(est, "B07009012")          # BA+ same house
+    in_ba_rate = (inmig_ba / diff_state) if diff_state else None
+    stay_ba_rate = (stay_ba / same) if same else None
+    return {
+        "mover_rate": _ratio(tot - same, tot),
+        "inmig_diff_state_share": _ratio(diff_state, tot),
+        "inmig_abroad_share": _ratio(abroad, tot),
+        "college_inmigration_share": _ratio(inmig_ba, tot),
+        # >0 ⇒ newcomers more educated than incumbents (brain gain); <0 ⇒ brain drain
+        "edu_sorting": round(in_ba_rate - stay_ba_rate, 4) if (in_ba_rate is not None and stay_ba_rate is not None) else None,
+    }
+
+
+def _industry_features(est: dict) -> dict:
+    tot = _s(est, "C24030001")
+    def share(male_col: str, female_col: str) -> float | None:
+        return _ratio(_s(est, male_col) + _s(est, female_col), tot)
+    return {
+        "ind_public_admin_share": share("C24030028", "C24030055"),
+        "ind_tourism_share": share("C24030024", "C24030051"),       # arts/entertainment/accommodation/food
+        "ind_ag_mining_share": share("C24030003", "C24030030"),
+        "ind_fire_share": share("C24030014", "C24030041"),          # finance/insurance/real estate
+        "ind_professional_share": share("C24030017", "C24030044"),
+        "ind_manufacturing_share": share("C24030007", "C24030034"),
+    }
+
+
+def _housing_structure_features(est: dict) -> dict:
+    tot = _s(est, "B25024001")
+    mf = _s(est, "B25024006") + _s(est, "B25024007") + _s(est, "B25024008") + _s(est, "B25024009")
+    return {
+        "single_family_share": _ratio(_s(est, "B25024002"), tot),
+        "multifamily_share": _ratio(mf, tot),
+        "mobile_home_share": _ratio(_s(est, "B25024010"), tot),
     }
 
 

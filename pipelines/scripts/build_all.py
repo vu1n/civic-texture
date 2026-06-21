@@ -42,7 +42,8 @@ def main() -> None:
     print(f"      {len(agg)} counties with data, {len(cards)} cards, {unmatched} unmatched")
 
     print("[3/5] metrics + real demographics/elections + mismatch model")
-    records, mock_flags, model_info = build_county_metrics(agg, geo["fips_meta"], cfg.seed)
+    records, mock_flags, model_info = build_county_metrics(
+        agg, geo["fips_meta"], cfg.seed, counties_geojson=geo["counties_geojson"])
 
     print("[4/5] export")
     sizes = export_all(

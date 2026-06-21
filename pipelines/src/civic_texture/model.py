@@ -1,41 +1,59 @@
-"""Mismatch model: ridge-regularized OLS of law texture on real demographics + politics.
+"""Per-dimension mismatch models: ridge OLS predicting each texture from exogenous features.
 
-Mismatch = actual law_texture_score − model-predicted law_texture_score (a regression residual,
-in 0–100 score points). Replaces the earlier heuristic percentile-proxy. Pure Python — no numpy.
+For each texture dimension we fit `texture ~ demographics + geography + migration + industry +
+politics + policy`, and mismatch = actual − predicted (residual, in score points). Features are
+all non-law (no leakage). Reports in-sample, k-fold, and leave-one-state-out R² so we score the
+model honestly. Pure Python — no numpy.
 """
 from __future__ import annotations
 
 import math
 
-# (name, extractor) — real ACS demographics + 2024 vote. Chosen to be informative and not
-# badly collinear (homeowner_share dropped as 1 − renter_share, etc.).
-MISMATCH_FEATURES: list[tuple[str, str]] = [
-    ("log_population", "population"),
-    ("median_income", "median_income"),
-    ("median_home_value", "median_home_value"),
-    ("college_attainment_rate", "college_attainment_rate"),
-    ("renter_share", "renter_share"),
-    ("poverty_rate", "poverty_rate"),
-    ("foreign_born_share", "foreign_born_share"),
-    ("over_65_share", "over_65_share"),
-    ("hispanic_share", "hispanic_share"),
-    ("black_share", "black_share"),
-    ("dem_margin_2024", "dem_margin_2024"),
-    ("turnout_rate", "turnout_rate"),
+# Exogenous feature pool (record keys). Curate freely — this is the FE surface.
+FEATURES: list[str] = [
+    # geography / scale
+    "log_density", "log_population", "latitude", "land_area_sqmi",
+    # economy / housing market
+    "median_home_value", "median_income", "rent_burden", "poverty_rate",
+    "college_attainment_rate", "renter_share", "gini_index",
+    # composition
+    "foreign_born_share", "over_65_share", "diversity_index", "hispanic_share", "black_share",
+    # rootedness / churn
+    "born_in_state_share", "mover_rate", "inmig_diff_state_share", "edu_sorting",
+    # industry
+    "ind_public_admin_share", "ind_tourism_share", "ind_ag_mining_share",
+    "ind_fire_share", "ind_manufacturing_share",
+    # built form
+    "single_family_share", "multifamily_share",
+    # politics
+    "dem_margin_2024", "dem_margin_change_2012_2024", "vote_volatility", "lean_vs_state",
+    # institutional / policy / region
+    "control_state", "cannabis_rec", "region_south", "region_west", "region_midwest",
 ]
 
+# (target_score, mismatch_field, expected_field)
+TARGETS = [
+    ("law_texture_score", "mismatch_score", "expected_law_texture_score"),
+    ("housing_texture_score", "housing_mismatch", "expected_housing_texture"),
+    ("enforcement_texture_score", "enforcement_mismatch", "expected_enforcement_texture"),
+    ("morality_texture_score", "morality_mismatch", "expected_morality_texture"),
+]
 
-def _feature(name: str, key: str, rec: dict) -> float | None:
+# Tuned on 365 counties by 5-fold + leave-one-state-out CV: with 36 standardized features and
+# n≈365, heavy shrinkage generalizes best (law cv5 R²≈0.16, loso≈0.07). Lighter ridge overfits.
+RIDGE = 150.0
+
+
+def _feat(rec: dict, key: str) -> float | None:
     v = rec.get(key)
     if v is None:
         return None
-    if name == "log_population":
-        return math.log10(max(1.0, float(v)))
+    if key == "land_area_sqmi" and v > 0:
+        return math.log10(v)  # heavy-tailed → log
     return float(v)
 
 
 def _solve(A: list[list[float]], b: list[float]) -> list[float]:
-    """Solve A x = b by Gauss-Jordan with partial pivoting (A is p×p, small)."""
     n = len(A)
     M = [row[:] + [b[i]] for i, row in enumerate(A)]
     for c in range(n):
@@ -54,24 +72,10 @@ def _solve(A: list[list[float]], b: list[float]) -> list[float]:
     return [M[i][n] for i in range(n)]
 
 
-def compute_mismatch(records: list[dict], ridge: float = 1.0) -> dict:
-    """Fit the model, write mismatch_score / expected_law_texture_score / label onto each record.
-
-    Returns model info (R², coefficients on standardized features) for metadata.
-    """
-    n = len(records)
-    p = len(MISMATCH_FEATURES)
-    if n < p + 2:  # too few rows to fit; leave a neutral residual
-        for r in records:
-            r["expected_law_texture_score"] = r.get("law_texture_score")
-            r["mismatch_score"] = 0.0
-            r["mismatch_label"] = "in_line_with_peers"
-        return {"r2": None, "n": n, "note": "insufficient rows to fit"}
-
-    raw = [[_feature(name, key, r) for name, key in MISMATCH_FEATURES] for r in records]
-    y = [float(r["law_texture_score"]) for r in records]
-
-    # Standardize each feature (impute missing → column mean → 0 after centering).
+def _design(records: list[dict]) -> list[list[float]]:
+    """Standardized feature matrix (impute missing → column mean → 0), full-data scaling."""
+    n, p = len(records), len(FEATURES)
+    raw = [[_feat(r, k) for k in FEATURES] for r in records]
     means, stds = [], []
     for j in range(p):
         vals = [raw[i][j] for i in range(n) if raw[i][j] is not None]
@@ -79,38 +83,101 @@ def compute_mismatch(records: list[dict], ridge: float = 1.0) -> dict:
         var = sum((v - mu) ** 2 for v in vals) / len(vals) if vals else 0.0
         means.append(mu)
         stds.append(math.sqrt(var) or 1.0)
-    X = [[((raw[i][j] if raw[i][j] is not None else means[j]) - means[j]) / stds[j]
-          for j in range(p)] for i in range(n)]
+    return [[((raw[i][j] if raw[i][j] is not None else means[j]) - means[j]) / stds[j]
+             for j in range(p)] for i in range(n)]
 
-    ybar = sum(y) / n
-    yc = [v - ybar for v in y]
 
-    # Ridge normal equations: (X'X + λI) β = X'yc  (intercept = ybar, unpenalized).
-    A = [[sum(X[i][j] * X[i][k] for i in range(n)) for k in range(p)] for j in range(p)]
+def _fit(X: list[list[float]], y: list[float], idx: list[int], ridge: float):
+    p = len(FEATURES)
+    ybar = sum(y[i] for i in idx) / len(idx)
+    A = [[0.0] * p for _ in range(p)]
+    b = [0.0] * p
+    for i in idx:
+        xi, yc = X[i], y[i] - ybar
+        for j in range(p):
+            xij = xi[j]
+            row = A[j]
+            for k in range(p):
+                row[k] += xij * xi[k]
+            b[j] += xij * yc
     for j in range(p):
         A[j][j] += ridge
-    b = [sum(X[i][j] * yc[i] for i in range(n)) for j in range(p)]
-    beta = _solve(A, b)
+    return _solve(A, b), ybar
 
-    ss_res = ss_tot = 0.0
+
+def _predict(X: list[list[float]], beta: list[float], ybar: float, i: int) -> float:
+    return ybar + sum(X[i][j] * beta[j] for j in range(len(beta)))
+
+
+def _r2(pairs: list[tuple[float, float]]) -> float | None:
+    if not pairs:
+        return None
+    ybar = sum(a for a, _ in pairs) / len(pairs)
+    ss_tot = sum((a - ybar) ** 2 for a, _ in pairs)
+    ss_res = sum((a - p) ** 2 for a, p in pairs)
+    return round(1 - ss_res / ss_tot, 3) if ss_tot else None
+
+
+def _fit_target(records, X, target, mismatch_field, expected_field, ridge):
+    n = len(records)
+    y = [float(r[target]) for r in records]
+    allidx = list(range(n))
+
+    beta, ybar = _fit(X, y, allidx, ridge)               # full fit → residuals
+    insample = []
     for i in range(n):
-        pred = ybar + sum(X[i][j] * beta[j] for j in range(p))
-        resid = y[i] - pred
-        records[i]["expected_law_texture_score"] = round(pred, 1)
-        mm = round(resid, 1)
-        records[i]["mismatch_score"] = mm
-        records[i]["mismatch_label"] = (
+        pred = _predict(X, beta, ybar, i)
+        records[i][expected_field] = round(pred, 1)
+        records[i][mismatch_field] = round(y[i] - pred, 1)
+        insample.append((y[i], pred))
+
+    # 5-fold CV (deterministic by index) and leave-one-state-out CV.
+    kfold = []
+    for k in range(5):
+        test = [i for i in allidx if i % 5 == k]
+        train = [i for i in allidx if i % 5 != k]
+        bk, yk = _fit(X, y, train, ridge)
+        kfold += [(y[i], _predict(X, bk, yk, i)) for i in test]
+    states = sorted({r["state"] for r in records})
+    loso = []
+    for st in states:
+        test = [i for i in allidx if records[i]["state"] == st]
+        train = [i for i in allidx if records[i]["state"] != st]
+        if not train:
+            continue
+        bs, ys = _fit(X, y, train, ridge)
+        loso += [(y[i], _predict(X, bs, ys, i)) for i in test]
+
+    ss_res = sum((a - p) ** 2 for a, p in insample)
+    return {
+        "r2_insample": _r2(insample),
+        "r2_cv5": _r2(kfold),
+        "r2_loso": _r2(loso),
+        "rmse": round(math.sqrt(ss_res / n), 2),
+        "coefficients": {FEATURES[j]: round(beta[j], 2) for j in range(len(FEATURES))},
+    }
+
+
+def compute_mismatch(records: list[dict], ridge: float = RIDGE) -> dict:
+    """Fit all dimension models, write mismatch/expected onto records, return per-target info."""
+    n = len(records)
+    if n < len(FEATURES) + 5:
+        for r in records:
+            for _t, mf, ef in TARGETS:
+                r[ef] = r.get(_t)
+                r[mf] = 0.0
+            r["mismatch_label"] = "in_line_with_peers"
+        return {"note": "insufficient rows to fit", "n": n}
+
+    X = _design(records)
+    info: dict = {"n": n, "n_features": len(FEATURES), "ridge": ridge, "features": FEATURES, "targets": {}}
+    for target, mf, ef in TARGETS:
+        info["targets"][target] = _fit_target(records, X, target, mf, ef, ridge)
+
+    for r in records:
+        mm = r["mismatch_score"]
+        r["mismatch_label"] = (
             "more_texture_than_peers" if mm >= 10 else
             "less_texture_than_peers" if mm <= -10 else "in_line_with_peers"
         )
-        ss_res += resid * resid
-        ss_tot += (y[i] - ybar) ** 2
-
-    return {
-        "r2": round(1 - ss_res / ss_tot, 3) if ss_tot else None,
-        "rmse": round(math.sqrt(ss_res / n), 2),
-        "n": n,
-        "ridge": ridge,
-        "features": [name for name, _ in MISMATCH_FEATURES],
-        "coefficients": {MISMATCH_FEATURES[j][0]: round(beta[j], 2) for j in range(p)},
-    }
+    return info

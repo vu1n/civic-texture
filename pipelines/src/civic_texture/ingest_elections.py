@@ -52,6 +52,7 @@ def fetch_elections() -> dict[str, dict]:
                 rec[f"dem_margin_{year}"] = _margin(dem, gop, tot)
                 if year == 2024:
                     rec["total_votes_2024"] = int(tot)
+                    rec["third_party_share_2024"] = round((tot - dem - gop) / tot, 4) if tot else None
         # Combined 2008/2012 (2016 already covered above).
         text = _get(client, _COMBINED, "elections_08_16.csv")
         for row in csv.DictReader(io.StringIO(text)):

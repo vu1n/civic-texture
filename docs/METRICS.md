@@ -59,24 +59,40 @@ rule_without_voice_score = 0.25·governed_vs_voting_gap_pct + 0.20·renter_share
                          + 0.20·housing_texture_pct
 ```
 
-## Law–Demographic Mismatch (fitted model)
+## Law–Demographic Mismatch (per-dimension fitted models)
 
-Mismatch is a **regression residual** — actual minus model-predicted law texture, in 0–100 score
-points (`pipelines/.../model.py`):
+Mismatch is a **regression residual** — actual minus model-predicted texture, in 0–100 score points.
+A separate ridge OLS is fit **per dimension** (`law`, `housing`, `enforcement`, `morality`) on the
+same ~36 standardized **exogenous** features (no law-side inputs → no leakage), so each county gets a
+`mismatch_score` (law, the headline) plus `housing_mismatch` / `enforcement_mismatch` /
+`morality_mismatch` that roll up the where-from. See `pipelines/.../model.py` + `features.py`.
 
 ```
-predicted = RidgeOLS(law_texture_score ~ standardized[
-              log(population), median_income, median_home_value, college_attainment_rate,
-              renter_share, poverty_rate, foreign_born_share, over_65_share,
-              hispanic_share, black_share, dem_margin_2024, turnout_rate ])
-mismatch_score = law_texture_score − predicted          (signed, ~−50…+50)
+predicted_dim = RidgeOLS(dim_texture ~ standardized features)
+<dim>_mismatch = dim_texture − predicted_dim          (signed, ~−50…+50)
 ```
 
-Ridge λ=1 on standardized features (intercept unpenalized); missing values imputed to the column
-mean. Fit quality is reported in `metadata.json` → `mismatch_model` (R², RMSE, standardized
-coefficients) and surfaced in the county panel. Current fit: **R² ≈ 0.19** — demographics/politics
-explain only a fraction of legal texture, which is precisely why the residual is interesting.
+**Feature families** (all non-law): geography (log density, log population, land area, latitude);
+economy/housing market (home value, income, rent burden, poverty, college, renter share, Gini);
+composition (foreign-born, 65+, racial diversity index, Hispanic/Black share); rootedness & churn
+(% born in-state, mover rate, in-migration from out-of-state, educational sorting); industry mix
+(public-admin, tourism, ag/mining, FIRE, manufacturing shares); built form (single-family vs
+multifamily share); politics (Dem margin, change, volatility, lean-vs-state); institutional/policy
+(alcohol-control state, recreational-cannabis state, Census region).
 
-Positive ⇒ more legal texture than the model predicts from a county's demographics + 2024 vote;
-negative ⇒ less. It is a residual, **not** a causal claim. (Earlier builds used a heuristic
-percentile-proxy; that is fully replaced.)
+**Regularization & validation.** Ridge λ on standardized features (intercept unpenalized), missing
+imputed to the column mean. λ is **tuned by cross-validation**: with 36 features on ~365 counties,
+heavy shrinkage (λ≈150) generalizes best — light ridge overfits (in-sample up, CV down). We report
+three R²s in `metadata.json` → `mismatch_model.targets`:
+
+| dimension | in-sample | 5-fold CV | leave-one-state-out |
+| --- | --- | --- | --- |
+| law | 0.24 | **0.16** | 0.07 |
+| housing | 0.25 | **0.16** | 0.02 |
+| enforcement | 0.15 | 0.06 | −0.04 |
+| morality | 0.21 | 0.13 | −0.11 |
+
+The honest read: demographics/geography explain ~16% of *housing*/*law* texture out-of-fold, less for
+*enforcement*/*morality*, and **little transfers across state lines** (low/negative leave-one-state-out)
+— local legal texture is heavily state-institutional. That gap is the point of the residual. Positive
+⇒ more texture than the model predicts; negative ⇒ less. A residual, **not** a causal claim.

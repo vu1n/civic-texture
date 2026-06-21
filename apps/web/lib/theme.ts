@@ -26,6 +26,7 @@ export const C = {
   navyMuted: "#9aa0c8",
   blue: "#2f5d99",
   red: "#b23b2e",
+  teal: "#2f8f7a",
 } as const;
 
 export const FONT = {
