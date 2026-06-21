@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .classify_laws import classify_to_dict
-from .features import add_features
+from .features import add_border_decomposition, add_features
 from .ingest_acs import fetch_acs, generate_mock_demographics, real_demographics
 from .ingest_elections import fetch_elections, generate_mock_elections, real_elections
 from .model import compute_mismatch
@@ -235,6 +235,7 @@ def build_county_metrics(agg: dict, fips_meta: dict, seed: int, counties_geojson
 
     # --- Mismatch: per-dimension fitted-model residuals (actual − predicted texture) ---
     model_info = compute_mismatch(records)
+    add_border_decomposition(records)  # needs the model's expected/mismatch
     law = model_info.get("targets", {}).get("law_texture_score", {})
     print(f"      mismatch model ({model_info.get('n_features')} feats): law R² "
           f"insample={law.get('r2_insample')} cv5={law.get('r2_cv5')} loso={law.get('r2_loso')}")

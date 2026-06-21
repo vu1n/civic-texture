@@ -82,6 +82,26 @@ def _adjacency(counties_geojson: dict) -> dict[str, set[str]]:
     return adj
 
 
+def add_border_decomposition(records: list[dict]) -> None:
+    """Split each border county's law-texture gap into demographic-predicted vs state-line effect.
+
+    Runs AFTER the model (needs expected/mismatch). border_texture_gap = demo_predicted + state_effect.
+    state_effect = avg(self.mismatch − neighbor.mismatch) over cross-state neighbors.
+    """
+    by = {r["county_fips"]: r for r in records}
+    for rec in records:
+        neigh = [by[n["county_fips"]] for n in rec.get("cross_state_neighbors", [])
+                 if n["county_fips"] in by and isinstance(by[n["county_fips"]].get("expected_law_texture_score"), (int, float))]
+        if neigh and isinstance(rec.get("expected_law_texture_score"), (int, float)):
+            rec["border_demo_predicted"] = round(
+                statistics.fmean(rec["expected_law_texture_score"] - n["expected_law_texture_score"] for n in neigh), 1)
+            rec["border_state_effect"] = round(
+                statistics.fmean(rec["mismatch_score"] - n["mismatch_score"] for n in neigh), 1)
+        else:
+            rec["border_demo_predicted"] = None
+            rec["border_state_effect"] = None
+
+
 def add_features(records: list[dict], counties_geojson: dict, elections: dict | None) -> None:
     by_fips = {r["county_fips"]: r for r in records}
 

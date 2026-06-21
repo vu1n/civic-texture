@@ -108,6 +108,8 @@ export interface CountyMetric {
   // border discontinuity
   is_border_county?: boolean;
   border_texture_gap?: number | null;
+  border_demo_predicted?: number | null;
+  border_state_effect?: number | null;
   cross_state_neighbors?: CrossStateNeighbor[];
   [key: string]: number | string | boolean | null | undefined | CrossStateNeighbor[];
 }
