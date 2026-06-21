@@ -37,6 +37,19 @@ export default function CountyPanel({ data }: { data: AppData }) {
     return arr;
   }, [data.meta.themes, rec]);
 
+  // "Why" decomposition: split the cross-state law-texture gap into the part demographics predict
+  // vs the residual "state effect" (= self.mismatch − neighbor.mismatch averaged).
+  const borderDecomp = useMemo(() => {
+    const neigh = (rec?.cross_state_neighbors ?? [])
+      .map((n) => data.metricsByFips.get(n.county_fips))
+      .filter((n): n is CountyMetric => !!n && typeof n.expected_law_texture_score === "number");
+    if (!rec || neigh.length === 0 || typeof rec.expected_law_texture_score !== "number") return null;
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const actual = mean(neigh.map((n) => rec.law_texture_score - n.law_texture_score));
+    const predicted = mean(neigh.map((n) => (rec.expected_law_texture_score as number) - (n.expected_law_texture_score as number)));
+    return { actual, predicted, state: actual - predicted };
+  }, [rec, data]);
+
   if (!rec) {
     return (
       <aside style={asideStyle}>
@@ -144,6 +157,7 @@ export default function CountyPanel({ data }: { data: AppData }) {
                 />
               ))}
             </div>
+            {borderDecomp && <WhySeam d={borderDecomp} />}
           </Section>
         )}
 
@@ -256,6 +270,29 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
         {aside}
       </div>
       {children}
+    </div>
+  );
+}
+
+function WhySeam({ d }: { d: { actual: number; predicted: number; state: number } }) {
+  const sgn = (v: number) => (v > 0 ? "+" : "") + Math.round(v);
+  const total = Math.abs(d.predicted) + Math.abs(d.state) || 1;
+  const demoPct = (Math.abs(d.predicted) / total) * 100;
+  return (
+    <div style={{ marginTop: 11, paddingTop: 9, borderTop: `1px solid ${C.lineSoft}` }}>
+      <div style={{ fontFamily: FONT.sans, fontSize: 11, color: C.inkSoft, lineHeight: 1.5 }}>
+        Of the <b style={{ color: C.navy }}>{sgn(d.actual)}</b> avg gap, demographics predict{" "}
+        <b style={{ color: C.purple }}>{sgn(d.predicted)}</b>; the <b style={{ color: C.magenta }}>state line</b> accounts
+        for <b style={{ color: C.magenta }}>{sgn(d.state)}</b>.
+      </div>
+      <div style={{ display: "flex", height: 7, borderRadius: 4, overflow: "hidden", marginTop: 7, background: C.lineSoft }}>
+        <div style={{ width: `${demoPct}%`, background: C.purple }} title={`demographics ${sgn(d.predicted)}`} />
+        <div style={{ width: `${100 - demoPct}%`, background: C.magenta }} title={`state effect ${sgn(d.state)}`} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3 }}>
+        <span style={{ fontFamily: FONT.mono, fontSize: 9, color: C.purple }}>demographics</span>
+        <span style={{ fontFamily: FONT.mono, fontSize: 9, color: C.magenta }}>state effect</span>
+      </div>
     </div>
   );
 }

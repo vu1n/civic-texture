@@ -104,6 +104,16 @@ export default function MapView({ data }: { data: AppData }) {
         filter: ["==", ["get", "county_fips"], useStore.getState().selectedFips ?? "__none__"],
       });
 
+      // state-line seam network: every cross-state adjacency drawn + colored by texture jump.
+      map.addSource("seams", { type: "geojson", data: { type: "FeatureCollection", features: [] } as never });
+      map.addLayer({
+        id: "seams",
+        type: "line",
+        source: "seams",
+        layout: { visibility: "none", "line-cap": "round" },
+        paint: { "line-color": ["get", "color"], "line-width": ["get", "width"], "line-opacity": 0.85 },
+      }, "county-selected");
+
       // cross-state border highlight: neighbor outlines + connector lines (under the selected outline)
       map.addSource("border-links", { type: "geojson", data: { type: "FeatureCollection", features: [] } as never });
       map.addLayer({
@@ -210,6 +220,47 @@ export default function MapView({ data }: { data: AppData }) {
     if (!map || !readyRef.current || !map.getLayer("county-hover")) return;
     map.setFilter("county-hover", ["==", ["get", "county_fips"], hover?.fips ?? "__none__"]);
   }, [hover]);
+
+  // ---- state-line seam network (shown when a Border layer is active) ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current || !map.getLayer("seams")) return;
+    const border = BORDER_LAYERS[layer];
+    if (!border) {
+      map.setLayoutProperty("seams", "visibility", "none");
+      return;
+    }
+    const dim = border.dim;
+    const seen = new Set<string>();
+    const feats: unknown[] = [];
+    for (const r of data.metrics) {
+      const sc = r[dim] as number | undefined;
+      const c0 = centroids.get(r.county_fips);
+      if (typeof sc !== "number" || !c0) continue;
+      for (const n of r.cross_state_neighbors ?? []) {
+        const ns = (n as unknown as Record<string, number>)[dim];
+        const c1 = centroids.get(n.county_fips);
+        if (typeof ns !== "number" || !c1) continue;
+        const key = [r.county_fips, n.county_fips].sort().join("|");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const delta = sc - ns;
+        feats.push({
+          type: "Feature",
+          properties: {
+            color: colorForValue(data.metrics, layer, delta),
+            width: 1.3 + Math.min(4.5, Math.abs(delta) / 7),
+          },
+          geometry: { type: "LineString", coordinates: [c0, c1] },
+        });
+      }
+    }
+    (map.getSource("seams") as maplibregl.GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: feats as never,
+    });
+    map.setLayoutProperty("seams", "visibility", "visible");
+  }, [layer, data, centroids]);
 
   const hoveredRec = hover ? data.metricsByFips.get(hover.fips) : null;
   const tt = hover && hoveredRec;
