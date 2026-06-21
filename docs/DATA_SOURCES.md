@@ -1,5 +1,11 @@
 # Data Sources
 
+> **LOCUS-v1** is created by **Joseph Barrow** ([@barrowjoseph](https://x.com/barrowjoseph/status/2067993371541492025))
+> and **Denis Peskoff** ([@DenisPeskoff](https://x.com/DenisPeskoff)) —
+> [LocalLaws/LOCUS-v1](https://huggingface.co/datasets/LocalLaws/LOCUS-v1). Other datasets credited in
+> the table below. Civic Texture is independent and unaffiliated; datasets belong to their creators.
+
+
 | Source | What it provides | Status in MVP |
 | --- | --- | --- |
 | **LOCUS-v1** (`LocalLaws/LOCUS-v1`, HuggingFace) | Local law chunks with header/content + LOCUS scores (opacity, paternalism, enforcement_discretion, problem_salience), `state`, `city`, `county`, `source_jurisdiction_type`, `function`, `topic`, `is_substantive` | **Real.** Sampled via the rows API in `build_sample`; full parquet via DuckDB+httpfs in `build_all`. |

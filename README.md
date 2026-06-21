@@ -148,6 +148,17 @@ instead, `@cloudflare/next-on-pages` also works.)
 - ✅ **Phase 5** — fitted per-dimension mismatch models with CV; city→county expansion to ~2,089
   counties; cross-state border discontinuity. Remaining polish: richer search, lazy-loaded law cards.
 
+## Credits
+
+- **LOCUS-v1** local-law dataset — created by **Joseph Barrow** ([@barrowjoseph](https://x.com/barrowjoseph/status/2067993371541492025)) and **Denis Peskoff** ([@DenisPeskoff](https://x.com/DenisPeskoff)); [LocalLaws/LOCUS-v1](https://huggingface.co/datasets/LocalLaws/LOCUS-v1) on HuggingFace.
+- County/state geometry — [us-atlas](https://github.com/topojson/us-atlas) (U.S. Census TIGER).
+- City → county crosswalk — [kelvins/US-Cities-Database](https://github.com/kelvins/US-Cities-Database).
+- Demographics — U.S. Census Bureau **ACS 5-year**, via the [CensusReporter](https://censusreporter.org) API.
+- County presidential returns 2008–2024 — [tonmcg/US_County_Level_Election_Results](https://github.com/tonmcg/US_County_Level_Election_Results_08-24).
+
+Civic Texture is an independent exploration and is not affiliated with or endorsed by the dataset
+authors. All datasets remain the property of their respective creators.
+
 ## Principle
 
 This product never ranks people or communities. It ranks and compares **legal text, governing

@@ -4,13 +4,35 @@ import type { AppData } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { C, FONT } from "@/lib/theme";
 
-const SOURCES = [
-  { what: "Local law text & scores", name: "LOCUS-v1 (LocalLaws/LOCUS-v1, HuggingFace)" },
-  { what: "County & state geometry", name: "us-atlas / U.S. Census" },
-  { what: "City → county crosswalk", name: "kelvins/US-Cities-Database", note: "expands coverage to ~2,000 counties" },
-  { what: "Demographics", name: "ACS 5-year via CensusReporter API", note: "keyless" },
-  { what: "Elections 2008–2024", name: "tonmcg/US_County_Level_Election_Results" },
+interface Source {
+  what: string;
+  name: string;
+  url: string;
+  note?: string;
+  credit?: { label: string; url: string }[];
+}
+
+const SOURCES: Source[] = [
+  {
+    what: "Local law text & LOCUS scores",
+    name: "LOCUS-v1 (HuggingFace)",
+    url: "https://huggingface.co/datasets/LocalLaws/LOCUS-v1",
+    credit: [
+      { label: "Joseph Barrow", url: "https://x.com/barrowjoseph/status/2067993371541492025" },
+      { label: "Denis Peskoff", url: "https://x.com/DenisPeskoff" },
+    ],
+  },
+  { what: "County & state geometry", name: "us-atlas / U.S. Census", url: "https://github.com/topojson/us-atlas" },
+  { what: "City → county crosswalk", name: "kelvins/US-Cities-Database", url: "https://github.com/kelvins/US-Cities-Database" },
+  { what: "Demographics (ACS 5-year)", name: "CensusReporter · U.S. Census Bureau", url: "https://censusreporter.org" },
+  {
+    what: "Elections 2008–2024",
+    name: "tonmcg/US_County_Level_Election_Results",
+    url: "https://github.com/tonmcg/US_County_Level_Election_Results_08-24",
+  },
 ];
+
+const linkStyle: React.CSSProperties = { color: C.blue, textDecoration: "underline" };
 
 export default function CaveatsModal({ data }: { data: AppData }) {
   const show = useStore((s) => s.showCaveats);
@@ -65,15 +87,35 @@ export default function CaveatsModal({ data }: { data: AppData }) {
             Themes are transparent keyword/regex matches over local code text — weak labels, not enforceability findings. Detected themes:{" "}
             {m.themes.map((t) => t.label).join(", ")}.
           </p>
-          <p style={{ margin: "18px 0 0", fontWeight: 600, color: C.navy }}>Sources &amp; methods</p>
+          <p style={{ margin: "18px 0 0", fontWeight: 600, color: C.navy }}>Sources &amp; credits</p>
           <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
             {SOURCES.map((s) => (
               <li key={s.name} style={{ marginBottom: 5 }}>
-                <strong>{s.what}</strong> — {s.name}
+                <strong>{s.what}</strong> —{" "}
+                <a href={s.url} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+                  {s.name}
+                </a>
+                {s.credit && (
+                  <>
+                    {" "}by{" "}
+                    {s.credit.map((c, i) => (
+                      <span key={c.label}>
+                        {i > 0 ? " & " : ""}
+                        <a href={c.url} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+                          {c.label}
+                        </a>
+                      </span>
+                    ))}
+                  </>
+                )}
                 {s.note ? <span style={{ color: C.muted }}> ({s.note})</span> : null}
               </li>
             ))}
           </ul>
+          <p style={{ margin: "8px 0 0", fontSize: 12, color: C.inkSoft }}>
+            Civic Texture is an independent exploration; it is not affiliated with or endorsed by the dataset
+            authors. All datasets belong to their respective creators.
+          </p>
           <p style={{ margin: "10px 0 0" }}>
             Themes are keyword/regex weak labels; texture scores are percentile composites; the{" "}
             <strong>Mismatch</strong> is a per-dimension ridge-OLS residual (actual − model-predicted texture) on
